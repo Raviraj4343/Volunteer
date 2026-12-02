@@ -15,7 +15,7 @@ export function sendSuccess(res, data = null, { message = "OK", status = 200, me
     success: true,
     data,
     message,
-    ...arguments(meta && { meta })
+    ...(meta && { meta }),
   });
 }
 
@@ -33,6 +33,6 @@ export function sendError(res, { status = 500, message = "Something went wrong."
     success: false,
     data: null,
     message,
-    ...arguments(errors && { errors })
+    ...(errors && { errors }),
   });
 }

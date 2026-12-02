@@ -3,9 +3,9 @@ import{
   MISSION_CATEGORIES,MISSION_STATUSES,STUDY_LEVELS
 } from "../config/constants.js";
 
-const {schema} = mongoose;
+const { Schema } = mongoose;
 
-const pointSchema = new schema(
+const pointSchema = new Schema(
   {
     type: {
       type: String,
@@ -35,3 +35,12 @@ const pointSchema = new schema(
   },
   { _id: false }
 );
+
+const missionSchema = new Schema(
+  {
+    // TODO: complete mission fields in Step 2 (see git history / LEARNING_PATH.md)
+  },
+  { timestamps: true }
+);
+
+export const Mission = mongoose.model("Mission", missionSchema);

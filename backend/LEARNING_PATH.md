@@ -29,8 +29,8 @@ Files, in this order:
 1. `src/config/env.js` — Zod schema for env vars
 2. `src/utils/ApiError.js` - done
 3. `src/utils/apiResponse.js` - done
-4. `src/middlewares/notFound.js`
-5. `src/middlewares/errorHandler.js`
+4. `src/middlewares/notFound.js` - done
+5. `src/middlewares/errorHandler.js` - done
 6. `src/middlewares/rateLimiter.js` (only `apiLimiter` for now)
 7. `src/app.js` — middleware order + `/api/health`
 8. `src/server.js` — skip `connectDB` and `initSocket` for now (comment them out)
@@ -186,13 +186,13 @@ Do these in any order:
 ### Step 1 — Boot
 - [x] config/env.js
 - [x] utils/ApiError.js
-- [ ] utils/apiResponse.js
+- [x] utils/apiResponse.js
 - [x] middlewares/notFound.js
 - [x] middlewares/errorHandler.js
 - [x] middlewares/rateLimiter.js
 - [x] app.js
 - [x] server.js
-- [ ] ✅ /api/health returns 200, unknown routes return a JSON 404
+- [x] ✅ /api/health returns 200, unknown routes return a JSON 404
 
 ### Step 2 — Database
 - [ ] config/db.js
