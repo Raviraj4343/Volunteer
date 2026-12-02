@@ -11,16 +11,18 @@
 export class ApiError extends Error {
   constructor(statusCode, message, details) {
     super(message);
+
+    this.name = "ApiError";
     this.statusCode = statusCode;
     this.details = details;
 
-    this.isOperational =true;
+    this.isOperational = true;
 
     Error.captureStackTrace?.(this, ApiError);
   }
 
   // Small factories so callers can write: throw ApiError.notFound("Mission not found")
-  static badRequest(message = "Bad request", details) {
+  static badRequest(message = "Bad request", details = null) {
     // TODO: return new ApiError(400, message, details)
     return new ApiError(400, message, details);
   }
@@ -40,7 +42,7 @@ export class ApiError extends Error {
     return new ApiError(404, message);
   }
 
-  static conflict(message) {
+  static conflict(message = "This request conflicts with current state of the server.") {
     // TODO: 409 — e.g. "This mission is full", "Already rated"
     return new ApiError(409, message);
   }
@@ -50,3 +52,5 @@ export class ApiError extends Error {
     return new ApiError(422, message, details);
   }
 }
+
+export default ApiError;

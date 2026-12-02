@@ -184,19 +184,19 @@ Do these in any order:
 ## Checklist
 
 ### Step 1 — Boot
-- [ ] config/env.js
-- [ ] utils/ApiError.js
+- [x] config/env.js
+- [x] utils/ApiError.js
 - [ ] utils/apiResponse.js
-- [ ] middlewares/notFound.js
-- [ ] middlewares/errorHandler.js
-- [ ] middlewares/rateLimiter.js
-- [ ] app.js
-- [ ] server.js
+- [x] middlewares/notFound.js
+- [x] middlewares/errorHandler.js
+- [x] middlewares/rateLimiter.js
+- [x] app.js
+- [x] server.js
 - [ ] ✅ /api/health returns 200, unknown routes return a JSON 404
 
 ### Step 2 — Database
 - [ ] config/db.js
-- [ ] models/User.js
+- [x] models/User.js
 - [ ] models/Mission.js (+ 2dsphere)
 - [ ] utils/geo.js
 - [ ] models/Message.js
