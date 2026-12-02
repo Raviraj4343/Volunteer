@@ -27,8 +27,8 @@ When a file is done, paste it to Claude for a review.
 
 Files, in this order:
 1. `src/config/env.js` — Zod schema for env vars
-2. `src/utils/ApiError.js`
-3. `src/utils/apiResponse.js`
+2. `src/utils/ApiError.js` - done
+3. `src/utils/apiResponse.js` - done
 4. `src/middlewares/notFound.js`
 5. `src/middlewares/errorHandler.js`
 6. `src/middlewares/rateLimiter.js` (only `apiLimiter` for now)
