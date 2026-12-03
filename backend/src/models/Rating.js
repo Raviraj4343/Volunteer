@@ -12,31 +12,63 @@ const { Schema } = mongoose;
 
 const ratingSchema = new Schema(
   {
-    // mission:
-    //   TODO: ObjectId, ref "Mission", required
-    //
-    // rater:
-    //   TODO: ObjectId, ref "User", required   HINT: the person giving the rating (req.user)
-    //
-    // ratee:
-    //   TODO: ObjectId, ref "User", required   HINT: the person being rated
-    //
-    // score:
-    //   TODO: Number, required, min 1, max 5   HINT: add validate: Number.isInteger
-    //
-    // showedUp:
-    //   TODO: Boolean, required   HINT: false → increments ratee's stats.noShows
-    //
-    // comment:
-    //   TODO: String, trim, maxlength 300
+    mission: {
+      type: Schema.Types.ObjectId,
+      ref: "Mission",
+      required: true,
+    },
+
+    rater: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+
+    ratee: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+
+    score: {
+      type: Number,
+      required: true,
+      min: 1,
+      max: 5,
+      validate: {
+        validator: Number.isInteger,
+        message: "Score must be a whole number from 1 to 5.",
+      },
+    },
+
+    showedUp: {
+      type: Boolean,
+      required: true,
+    },
+
+    comment: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+      default: "",
+    },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: {
+      virtuals: true,
+      transform(doc, ret) {
+        ret.id = ret._id;
+        delete ret._id;
+        delete ret.__v;
+        return ret;
+      },
+    },
+  }
 );
 
-// TODO: indexes
-//   ratingSchema.index({ mission: 1, rater: 1, ratee: 1 }, { unique: true })
-//     ↑ one rating per person per mission. A duplicate throws error code 11000 →
-//       errorHandler turns it into 409 "Already rated".
-//   ratingSchema.index({ ratee: 1, createdAt: -1 })  ← "ratings I received"
+// One rating per rater->ratee pair per mission
+ratingSchema.index({ mission: 1, rater: 1, ratee: 1 }, { unique: true });
+ratingSchema.index({ ratee: 1, createdAt: -1 });
 
 export const Rating = mongoose.model("Rating", ratingSchema);

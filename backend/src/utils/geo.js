@@ -4,27 +4,45 @@
  * Connects to: services/mission.service.js (nearby search),
  * models/Mission.js (location.point is a GeoJSON Point).
  *
- * ⚠️ GeoJSON order is [longitude, latitude] — the OPPOSITE of how humans
- * (and the frontend: { lat, lng }) usually write it. #1 beginner bug!
+ * GeoJSON order is [longitude, latitude] — the OPPOSITE of how humans
+ * (and the frontend: { lat, lng }) write it.
  */
 
 export function toPoint({ lat, lng }) {
-  // TODO: return { type: "Point", coordinates: [lng, lat] }
+  return { type: "Point", coordinates: [lng, lat] };
 }
 
 export function fromPoint(point) {
-  // TODO: return { lat: point.coordinates[1], lng: point.coordinates[0] }
+  if (!point?.coordinates || point.coordinates.length < 2) return null;
+  return { lat: point.coordinates[1], lng: point.coordinates[0] };
 }
 
 export function kmToMeters(km) {
-  // TODO: $near / $geoNear use METERS → km * 1000
+  return Number(km) * 1000;
 }
 
 export function metersToKm(meters) {
-  // TODO: round to 1 decimal so the frontend shows "2.4 km away"
+  return Math.round((Number(meters) / 1000) * 10) / 10;
 }
 
 export function parseOrigin(query) {
-  // TODO: if query.lat and query.lng are valid numbers, return { lat, lng }; else return null
-  // HINT: Number.isFinite(Number(x)). lat must be -90..90, lng -180..180.
+  if (query?.lat === undefined || query?.lng === undefined || query.lat === "" || query.lng === "") {
+    return null;
+  }
+
+  const lat = Number(query.lat);
+  const lng = Number(query.lng);
+
+  if (
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    lat < -90 ||
+    lat > 90 ||
+    lng < -180 ||
+    lng > 180
+  ) {
+    return null;
+  }
+
+  return { lat, lng };
 }

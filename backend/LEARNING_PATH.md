@@ -195,16 +195,16 @@ Do these in any order:
 - [x] ✅ /api/health returns 200, unknown routes return a JSON 404
 
 ### Step 2 — Database
-- [ ] config/db.js
+- [x] config/db.js
 - [x] models/User.js
-- [ ] models/Mission.js (+ 2dsphere)
-- [ ] utils/geo.js
-- [ ] models/Message.js
-- [ ] models/Notification.js
-- [ ] models/Rating.js
-- [ ] models/Report.js
-- [ ] models/StudyProfile.js
-- [ ] ✅ Connected; indexes visible in Atlas
+- [x] models/Mission.js (+ 2dsphere)
+- [x] utils/geo.js
+- [x] models/Message.js
+- [x] models/Notification.js
+- [x] models/Rating.js
+- [x] models/Report.js
+- [x] models/StudyProfile.js
+- [x] ✅ Connected; indexes visible in Atlas
 
 ### Step 3 — Auth
 - [ ] services/user.service.js (Clerk sync functions)

@@ -2,8 +2,8 @@
  * models/Message.js — one chat message inside a mission's group chat.
  *
  * Connects to:
- *   sockets/chat.socket.js     → creates messages in real time
- *   services/chat.service.js   → saves + loads history (cursor pagination)
+ *   sockets/chat.socket.js         → creates messages in real time
+ *   services/chat.service.js       → saves + loads history (cursor pagination)
  *   controllers/chat.controller.js → GET /missions/:id/messages
  *   models/Mission.js, models/User.js (refs)
  */
@@ -14,32 +14,60 @@ const { Schema } = mongoose;
 
 const messageSchema = new Schema(
   {
-    // mission:
-    //   TODO: ObjectId, ref "Mission", required
-    //
-    // sender:
-    //   TODO: ObjectId, ref "User"  (NOT required — system messages have no sender)
-    //
-    // type:
-    //   TODO: String, enum ["text", "image", "system"], default "text"
-    //   HINT: "system" = "Rohan joined the mission" — create these in mission.service.js.
-    //
-    // text:
-    //   TODO: String, trim, maxlength CHAT.MAX_MESSAGE_LENGTH
-    //   HINT: Required when type is "text" → use required: function () { return this.type === "text"; }
-    //
-    // imageUrl:
-    //   TODO: String, default null
-    //
-    // deletedAt:
-    //   TODO: Date, default null   HINT: Soft delete → frontend shows "Message deleted".
+    mission: {
+      type: Schema.Types.ObjectId,
+      ref: "Mission",
+      required: true,
+    },
+
+    // Not required — system messages ("Rohan joined the mission") have no sender.
+    sender: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    type: {
+      type: String,
+      enum: ["text", "image", "system"],
+      default: "text",
+    },
+
+    text: {
+      type: String,
+      trim: true,
+      maxlength: CHAT.MAX_MESSAGE_LENGTH,
+      required: function () {
+        return this.type === "text";
+      },
+    },
+
+    imageUrl: {
+      type: String,
+      trim: true,
+      default: null,
+    },
+
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: {
+      virtuals: true,
+      transform(doc, ret) {
+        ret.id = ret._id;
+        delete ret._id;
+        delete ret.__v;
+        return ret;
+      },
+    },
+  }
 );
 
-// TODO: index for loading history newest-first, fast:
-//   messageSchema.index({ mission: 1, createdAt: -1 })
-// HINT: Every history query filters by mission and sorts by createdAt —
-//       this compound index serves both. Search: "mongodb compound index sort".
+// Fast cursor-paginated history lookup per mission, newest first
+messageSchema.index({ mission: 1, createdAt: -1 });
 
 export const Message = mongoose.model("Message", messageSchema);

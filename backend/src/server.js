@@ -12,7 +12,7 @@
  */
 import http from "node:http";
 import { env } from "./config/env.js";
-import { /* connectDB, */ disconnectDB } from "./config/db.js";
+import { connectDB, disconnectDB } from "./config/db.js";
 import { createApp } from "./app.js";
 // import { initSocket } from "./sockets/index.js";
 
@@ -20,8 +20,7 @@ const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 async function start() {
   try {
-    // Step 2: uncomment this and connectDB in the import above.
-    // await connectDB();
+    await connectDB();
 
     const app = createApp();
     // Socket.io must share this server, so don't use app.listen().

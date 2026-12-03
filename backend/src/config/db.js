@@ -14,11 +14,8 @@ export async function connectDB() {
     // ignore unknown fields in query filters
     mongoose.set("strictQuery", true);
 
-    // DIsable automatic index creation in production
-    const isProduction = env.NODE_ENV === "production";
-
-    // connect to MongoDB
-    await mongoose.connect(env.MONGODB_WRL, {
+    // Disable automatic index creation in production
+    await mongoose.connect(env.MONGODB_URI, {
       autoIndex: !isProduction,
     });
 
@@ -41,11 +38,10 @@ export async function connectDB() {
 }
 
 export async function disconnectDB() {
-  // TODO: await mongoose.connection.close()
-  try{
+  try {
     await mongoose.connection.close();
     console.log("MongoDB disconnected successfully.");
-  }catch(error){
+  } catch (error) {
     console.error("MongoDB disconnection failed:", error.message);
     throw error;
   }

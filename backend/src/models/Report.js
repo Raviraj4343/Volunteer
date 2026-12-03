@@ -12,42 +12,94 @@ import { REPORT_TARGETS, REPORT_REASONS, REPORT_STATUSES } from "../config/const
 
 const { Schema } = mongoose;
 
+const TARGET_MODEL_MAP = {
+  mission: "Mission",
+  user: "User",
+  message: "Message",
+};
+
 const reportSchema = new Schema(
   {
-    // reporter:
-    //   TODO: ObjectId, ref "User", required
-    //
-    // targetType:
-    //   TODO: String, enum REPORT_TARGETS, required   (frontend sends "mission" | "user")
-    //
-    // targetId:
-    //   TODO: ObjectId, required, refPath: "targetModel"
-    //   HINT: "refPath" lets one field point to different collections.
-    //         Search: "mongoose refPath dynamic references".
-    //
-    // targetModel:
-    //   TODO: String, enum ["Mission", "User", "Message"]   HINT: set from targetType before saving.
-    //
-    // reason:
-    //   TODO: String, enum REPORT_REASONS, required
-    //
-    // details:
-    //   TODO: String, trim, maxlength 500
-    //
-    // status:
-    //   TODO: String, enum REPORT_STATUSES, default "open"
-    //
-    // resolvedBy:
-    //   TODO: ObjectId, ref "User", default null   (the admin)
-    //
-    // resolutionNote:
-    //   TODO: String, maxlength 500
+    reporter: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+
+    targetType: {
+      type: String,
+      enum: REPORT_TARGETS,
+      required: true,
+    },
+
+    targetId: {
+      type: Schema.Types.ObjectId,
+      required: true,
+      refPath: "targetModel",
+    },
+
+    targetModel: {
+      type: String,
+      enum: ["Mission", "User", "Message"],
+      required: true,
+      default: function () {
+        return TARGET_MODEL_MAP[this.targetType];
+      },
+    },
+
+    reason: {
+      type: String,
+      enum: REPORT_REASONS,
+      required: true,
+    },
+
+    details: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: "",
+    },
+
+    status: {
+      type: String,
+      enum: REPORT_STATUSES,
+      default: "open",
+    },
+
+    resolvedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    resolutionNote: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: "",
+    },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: {
+      virtuals: true,
+      transform(doc, ret) {
+        ret.id = ret._id;
+        delete ret._id;
+        delete ret.__v;
+        return ret;
+      },
+    },
+  }
 );
 
-// TODO: indexes
-//   reportSchema.index({ status: 1, createdAt: -1 })                  ← admin queue
-//   reportSchema.index({ reporter: 1, targetId: 1 }, { unique: true }) ← one report per target per user
+reportSchema.pre("validate", function () {
+  if (this.targetType && !this.targetModel) {
+    this.targetModel = TARGET_MODEL_MAP[this.targetType];
+  }
+});
+
+reportSchema.index({ status: 1, createdAt: -1 });
+reportSchema.index({ reporter: 1, targetId: 1 }, { unique: true });
 
 export const Report = mongoose.model("Report", reportSchema);
