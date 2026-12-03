@@ -11,7 +11,8 @@ import { getPagination } from "../utils/pagination.js";
 
 // GET /api/users/me
 export async function getMe(req, res) {
-  // TODO: userService.getMe(req.user._id) → sendSuccess
+  const me = await userService.getMe(req.user._id);
+  sendSuccess(res, me);
 }
 
 // PATCH /api/users/me

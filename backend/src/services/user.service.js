@@ -19,36 +19,97 @@ import { toPublicUser } from "../utils/serialize.js";
 
 /** Maps a Clerk user object (from webhook or API) to our User fields. */
 export function mapClerkUser(clerkUser) {
-  // TODO: return { clerkId, email, name, avatarUrl }
-  // HINT: Clerk's webhook uses snake_case: id, first_name, last_name, image_url,
-  //       email_addresses[] + primary_email_address_id (find the primary one!).
-  //       Name fallback: first + last → username → "Volunteer".
-  //       Log one webhook payload once to see the real shape.
+  // Support both Clerk webhook (snake_case) and Backend API (camelCase)
+
+  const clerkId = clerkUser.id;
+
+  // Get primary email address
+  const emailAddresses =
+    clerkUser.email_addresses ?? clerkUser.emailAddresses ?? [];
+
+  const primaryEmailId =
+    clerkUser.primary_email_address_id ??
+    clerkUser.primaryEmailAddressId;
+
+  const primaryEmail = emailAddresses.find(
+    (item) => item.id === primaryEmailId
+  );
+
+  const email =
+    primaryEmail?.email_address ??
+    primaryEmail?.emailAddress ??
+    emailAddresses[0]?.email_address ??
+    emailAddresses[0]?.emailAddress ??
+    "";
+
+  // Get first and last name
+  const firstName = clerkUser.first_name ?? clerkUser.firstName ?? "";
+  const lastName = clerkUser.last_name ?? clerkUser.lastName ?? "";
+
+  // Name fallback: first + last → username → Volunteer
+  const name =
+    `${firstName} ${lastName}`.trim() ||
+    clerkUser.username ||
+    "Volunteer";
+
+  // Get avatar URL
+  const avatarUrl =
+    clerkUser.image_url ??
+    clerkUser.imageUrl ??
+    "";
+
+  return {
+    clerkId,
+    email,
+    name,
+    avatarUrl,
+  };
 }
 
 /** Create or update our user from a Clerk webhook (user.created / user.updated). */
 export async function upsertFromClerk(clerkUser) {
-  // TODO: User.findOneAndUpdate({ clerkId }, { $set: mapClerkUser(clerkUser) }, { upsert: true, new: true })
-  // HINT: "upsert" = update if exists, insert if not. Makes the webhook safe to receive twice
-  //       (Clerk RETRIES webhooks — your handler must be idempotent). Search: "mongoose upsert".
+  const fields = mapClerkUser(clerkUser);
+
+  // upsert = update if it exists, insert if not. Clerk retries webhooks, so
+  // receiving the same event twice must give the same result (idempotent).
+  return User.findOneAndUpdate(
+    { clerkId: fields.clerkId },
+    { $set: fields },
+    { upsert: true, returnDocument: "after", runValidators: true }
+  );
 }
 
 /** Fallback when a request arrives before the webhook created the user. */
 export async function findOrCreateFromClerk(clerkUserId) {
-  // TODO:
-  //   1. const clerkUser = await clerkClient.users.getUser(clerkUserId)
-  //   2. return upsertFromClerk(...)  — BUT note: the Backend API returns camelCase
-  //      (firstName, imageUrl, emailAddresses) unlike the webhook's snake_case.
-  //      Handle both in mapClerkUser, or map here first.
-  // HINT: Search "clerk backend sdk getUser".
+  // The Backend API returns camelCase fields; mapClerkUser handles both shapes.
+  const clerkUser = await clerkClient.users.getUser(clerkUserId);
+  return upsertFromClerk(clerkUser);
 }
 
+/** user.deleted webhook: keep the document (old missions/messages still point to it) but wipe personal data. */
 export async function softDeleteByClerkId(clerkId) {
-  // TODO: set deletedAt = now, clear email/name ("Deleted user"), keep the _id so old refs still work.
+  // updateOne skips schema validators by default, so the empty email is allowed here.
+  await User.updateOne(
+    { clerkId },
+    {
+      $set: {
+        deletedAt: new Date(),
+        name: "Deleted user",
+        email: "",
+        avatarUrl: null,
+        bio: "",
+      },
+    }
+  );
 }
 
+/** Full profile for the logged-in user. Unlike other people, they may see their own email. */
 export async function getMe(userId) {
-  // TODO: return the full profile for the logged-in user (they may see their own email and stats).
+  const user = await User.findById(userId);
+  if (!user || user.deletedAt) throw ApiError.notFound("User not found");
+
+  // toJSON() strips email for everyone (see models/User.js), so add it back for the owner.
+  return { ...user.toJSON(), email: user.email };
 }
 
 export async function getPublicProfile(userId, viewerId) {

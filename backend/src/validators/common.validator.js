@@ -8,20 +8,27 @@ import { z } from "zod";
 import mongoose from "mongoose";
 import { PAGINATION } from "../config/constants.js";
 
-// TODO: a string that must be a valid MongoDB ObjectId
-// HINT: z.string().refine((v) => mongoose.isValidObjectId(v), { message: "Invalid id" })
-//       Validating ids early turns "CastError" crashes into clean 400/422 responses.
-export const objectId = z.string();
+// A 24-character hex MongoDB ObjectId. Checking ids here turns "CastError"
+// crashes into clean 422 responses. (mongoose.isValidObjectId also accepts any
+// 12-character string, so a regex is stricter.)
+export const objectId = z.string().regex(/^[a-f\d]{24}$/i, "Invalid id");
 
-// TODO: params schema for routes like /missions/:id
-// HINT: z.object({ id: objectId })
-export const idParams = z.object({});
+// Params for routes like /missions/:id
+export const idParams = z.object({ id: objectId });
 
-// TODO: ?page=&limit=
-// HINT: z.coerce.number().int().min(1).default(1) for page;
-//       limit max PAGINATION.MAX_LIMIT, default PAGINATION.DEFAULT_LIMIT.
-//       z.coerce is needed because query strings are always strings.
-export const paginationQuery = z.object({});
+// ?page=&limit= (z.coerce because query strings are always strings)
+export const paginationQuery = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(PAGINATION.MAX_LIMIT)
+    .default(PAGINATION.DEFAULT_LIMIT),
+});
 
-// TODO: { lat, lng } with ranges -90..90 / -180..180 (use z.coerce.number() for query strings)
-export const latLng = z.object({});
+// { lat, lng } for query strings or JSON bodies
+export const latLng = z.object({
+  lat: z.coerce.number().min(-90).max(90),
+  lng: z.coerce.number().min(-180).max(180),
+});

@@ -10,9 +10,8 @@ import { handleClerkWebhook } from "../controllers/webhook.controller.js";
 
 const router = Router();
 
-// TODO:
-//   router.post("/clerk", express.raw({ type: "application/json" }), handleClerkWebhook)
-// HINT: express.raw() gives req.body as a Buffer — the exact bytes Clerk signed.
-//       If express.json() ran first, the bytes would change and verification would fail.
+// express.raw() gives req.body as a Buffer: the exact bytes Clerk signed.
+// If express.json() ran first, the bytes would change and verification would fail.
+router.post("/clerk", express.raw({ type: "application/json" }), handleClerkWebhook);
 
 export default router;

@@ -207,13 +207,13 @@ Do these in any order:
 - [x] ✅ Connected; indexes visible in Atlas
 
 ### Step 3 — Auth
-- [ ] services/user.service.js (Clerk sync functions)
-- [ ] controllers/webhook.controller.js
-- [ ] routes/webhook.routes.js
-- [ ] middlewares/auth.js
-- [ ] validators/common.validator.js
-- [ ] middlewares/validate.js
-- [ ] routes/index.js + GET /users/me
+- [x] services/user.service.js (Clerk sync functions)
+- [x] controllers/webhook.controller.js
+- [x] routes/webhook.routes.js
+- [x] middlewares/auth.js
+- [x] validators/common.validator.js
+- [x] middlewares/validate.js
+- [x] routes/index.js + GET /users/me
 - [ ] ✅ 401 without a token, 200 with one; webhook syncs users
 
 ### Step 4 — Missions

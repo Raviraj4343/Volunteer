@@ -15,14 +15,16 @@ const router = Router();
 
 router.use(requireUser);
 
-// TODO:
-//   GET    /me             → users.getMe
+router.get("/me", users.getMe);
+
+// TODO (Step 6 — Profile, Report + block): add these as you write their controllers.
 //   PATCH  /me             → validate({ body: updateMeBody }), users.updateMe
 //   GET    /me/stats       → users.getMyStats
 //   GET    /:id            → validate({ params: userIdParams }), users.getUser
 //   GET    /:id/ratings    → validate({ params: userIdParams }), users.getUserRatings
 //   POST   /:id/block      → validate({ params: userIdParams }), users.blockUser
 //   DELETE /:id/block      → validate({ params: userIdParams }), users.unblockUser
-// HINT: "/me" routes BEFORE "/:id" routes.
+// HINT: "/me" routes BEFORE "/:id" routes. Don't register a route before its
+//       controller sends a response, or the request will hang.
 
 export default router;

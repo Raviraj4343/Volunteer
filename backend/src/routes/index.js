@@ -20,16 +20,14 @@ import adminRoutes from "./admin.routes.js";
 
 const router = Router();
 
-// TODO: mount each router on its path:
-//   router.use("/missions", missionRoutes)
-//   router.use("/missions", chatRoutes)        ← chat history lives at /missions/:id/messages
-//   router.use("/messages", chatRoutes)        ← or give message deletion its own router — your call
-//   router.use("/users", userRoutes)
-//   router.use("/study", studyRoutes)
-//   router.use("/notifications", notificationRoutes)
-//   router.use("/reports", reportRoutes)
-//   router.use("/uploads", uploadRoutes)
-//   router.use("/admin", adminRoutes)
-// HINT: Search "express Router mounting".
+// Each router is empty until you fill it in (Steps 4–6), so mounting them now is harmless.
+router.use("/missions", missionRoutes);
+router.use("/missions", chatRoutes); // chat history lives at /missions/:id/messages
+router.use("/users", userRoutes);
+router.use("/study", studyRoutes);
+router.use("/notifications", notificationRoutes);
+router.use("/reports", reportRoutes);
+router.use("/uploads", uploadRoutes);
+router.use("/admin", adminRoutes);
 
 export default router;
