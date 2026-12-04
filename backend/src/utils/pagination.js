@@ -9,14 +9,19 @@
 import { PAGINATION } from "../config/constants.js";
 
 export function getPagination(query = {}) {
-  // TODO:
-  //   1. page  = max(1, Number(query.page) || 1)
-  //   2. limit = clamp(Number(query.limit) || DEFAULT_LIMIT, 1, MAX_LIMIT)
-  //   3. skip  = (page - 1) * limit
-  //   4. return { page, limit, skip }
-  // HINT: Always cap `limit` — otherwise someone can request ?limit=1000000.
+  const page = Math.max(1, Math.floor(Number(query.page)) || 1);
+  // Always cap `limit`, or someone could ask for ?limit=1000000.
+  const requested = Math.floor(Number(query.limit)) || PAGINATION.DEFAULT_LIMIT;
+  const limit = Math.min(Math.max(requested, 1), PAGINATION.MAX_LIMIT);
+  return { page, limit, skip: (page - 1) * limit };
 }
 
 export function buildMeta({ page, limit, total }) {
-  // TODO: return { page, limit, total, totalPages: Math.ceil(total / limit), hasMore: page * limit < total }
+  return {
+    page,
+    limit,
+    total,
+    totalPages: Math.ceil(total / limit),
+    hasMore: page * limit < total,
+  };
 }

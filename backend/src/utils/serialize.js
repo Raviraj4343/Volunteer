@@ -13,21 +13,77 @@
  *     isMember, isHost, members? (details page only) }
  */
 
+import { fromPoint } from "./geo.js";
+
+/** "id as a string", whether we got a populated document or a bare ObjectId. */
+export const idOf = (value) => (value == null ? null : String(value._id ?? value));
+
 export function toPublicUser(user) {
-  // TODO: return only safe fields: { id, name, avatarUrl, city, bio, reliability }
-  // HINT: NEVER return email, clerkId, blockedUsers or role to other users.
-  //       `id` = user._id.toString() (the frontend uses `id`, not `_id`).
+  // Only safe fields. NEVER email, clerkId, blockedUsers or role.
+  if (!user || !user._id) return null;
+  return {
+    id: idOf(user),
+    name: user.name,
+    avatarUrl: user.avatarUrl ?? null,
+    city: user.city ?? "",
+    bio: user.bio ?? "",
+    // The frontend shows reliability as one number (e.g. 4.8).
+    reliability: user.reliability?.average ?? 5,
+  };
 }
 
-export function toMissionDTO(mission, { viewerId, distanceKm = null, includeMembers = false } = {}) {
-  // TODO:
-  //   1. Convert location.point back to { lat, lng } (utils/geo.js → fromPoint)
-  //   2. host = toPublicUser(mission.host)  (host must be populated)
-  //   3. membersCount = mission.members.length; spotsLeft = max(spotsTotal - membersCount, 0)
-  //   4. membersPreview = first 4 members → toPublicUser
-  //   5. isMember / isHost: compare ids as strings (ObjectId === ObjectId is always false!)
-  //      HINT: use .equals() or String(a) === String(b)
-  //   6. if includeMembers → members = all members → toPublicUser
-  //   7. return the object described at the top of this file
-  // HINT: "DTO" = Data Transfer Object: what you send, not what you store.
+/**
+ * @param mission  a lean mission (plain object). `host` must be populated.
+ *                 `members` may be populated users or bare ids.
+ * @param options.previewUsers  populated users for membersPreview, when `members` holds ids only
+ */
+export function toMissionDTO(
+  mission,
+  { viewerId, distanceKm = null, includeMembers = false, previewUsers } = {}
+) {
+  const members = mission.members ?? [];
+  const memberIds = members.map(idOf);
+  const viewer = viewerId ? String(viewerId) : null;
+  // ObjectId === ObjectId is always false, so compare strings.
+  const hostId = idOf(mission.host);
+
+  const populated = members.filter((m) => m && m.name !== undefined);
+  const preview = previewUsers ?? populated.slice(0, 4);
+
+  const { lat = null, lng = null } = fromPoint(mission.location?.point) ?? {};
+
+  const dto = {
+    id: idOf(mission),
+    title: mission.title,
+    category: mission.category,
+    description: mission.description ?? "",
+    location: {
+      name: mission.location?.name,
+      area: mission.location?.area ?? "",
+      city: mission.location?.city,
+      lat,
+      lng,
+    },
+    startsAt: mission.startsAt,
+    durationHours: mission.durationHours,
+    spotsTotal: mission.spotsTotal,
+    requirements: mission.requirements ?? [],
+    tags: mission.tags ?? [],
+    urgent: Boolean(mission.urgent),
+    study: mission.study?.subject ? mission.study : undefined,
+    coverImage: mission.coverImage?.url ? mission.coverImage : undefined,
+    status: mission.status,
+    cancelledReason: mission.cancelledReason ?? null,
+    createdAt: mission.createdAt,
+    host: toPublicUser(mission.host),
+    membersCount: memberIds.length,
+    membersPreview: preview.map(toPublicUser).filter(Boolean),
+    spotsLeft: Math.max(mission.spotsTotal - memberIds.length, 0),
+    distanceKm,
+    isMember: viewer ? memberIds.includes(viewer) : false,
+    isHost: viewer ? hostId === viewer : false,
+  };
+
+  if (includeMembers) dto.members = populated.map(toPublicUser).filter(Boolean);
+  return dto;
 }

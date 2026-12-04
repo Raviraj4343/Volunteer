@@ -46,3 +46,18 @@ export function parseOrigin(query) {
 
   return { lat, lng };
 }
+
+/** Straight-line ("as the crow flies") distance between two { lat, lng } in km, rounded to 0.1. */
+export function distanceKmBetween(a, b) {
+  if (!a || !b) return null;
+  const R = 6371; // Earth's radius in km
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  // Haversine formula
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  const km = 2 * R * Math.asin(Math.sqrt(h));
+  return Math.round(km * 10) / 10;
+}

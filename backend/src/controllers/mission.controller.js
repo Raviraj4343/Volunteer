@@ -16,53 +16,75 @@ import { parseOrigin } from "../utils/geo.js";
 
 // GET /api/missions
 export async function listMissions(req, res) {
-  // TODO:
-  //   1. const query = req.validated.query
-  //   2. const result = await missionService.listMissions({ ...query, ...getPagination(query) }, req.user)
-  //   3. sendSuccess(res, { items: result.items, total: result.total }, { meta: result.meta })
-  // HINT: The frontend reads data.items and data.total (see frontend HomePage.jsx).
-  //       Express 5 sends thrown/rejected errors to errorHandler for you.
+  const query = req.validated.query;
+  const result = await missionService.listMissions({ ...query, ...getPagination(query) }, req.user);
+  // The frontend reads data.items and data.total (see frontend HomePage.jsx).
+  sendSuccess(res, { items: result.items, total: result.total }, { meta: result.meta });
 }
 
 // GET /api/missions/:id
 export async function getMission(req, res) {
-  // TODO: missionService.getMissionById(id, req.user, parseOrigin(req.validated.query)) → sendSuccess
+  const mission = await missionService.getMissionById(
+    req.validated.params.id,
+    req.user,
+    parseOrigin(req.validated.query)
+  );
+  sendSuccess(res, mission);
 }
 
 // POST /api/missions
 export async function createMission(req, res) {
-  // TODO: missionService.createMission(req.validated.body, req.user) → sendCreated(res, mission, "Mission created")
+  const mission = await missionService.createMission(req.validated.body, req.user);
+  sendCreated(res, mission, "Mission created");
 }
 
 // PATCH /api/missions/:id
 export async function updateMission(req, res) {
-  // TODO: missionService.updateMission(id, req.validated.body, req.user) → sendSuccess
+  const mission = await missionService.updateMission(req.validated.params.id, req.validated.body, req.user);
+  sendSuccess(res, mission, { message: "Mission updated" });
 }
 
 // DELETE /api/missions/:id  (cancels — doesn't hard-delete)
 export async function cancelMission(req, res) {
-  // TODO: missionService.cancelMission(id, req.user, req.body?.reason) → sendSuccess(res, null, { message: "Mission cancelled" })
+  const mission = await missionService.cancelMission(
+    req.validated.params.id,
+    req.user,
+    req.validated.body?.reason
+  );
+  sendSuccess(res, mission, { message: "Mission cancelled" });
+}
+
+/** Tells everyone viewing this mission that the member count changed (once Socket.io is on in Step 5). */
+function broadcastMembers(req, mission) {
+  req.app.get("io")?.to(`mission:${mission.id}`).emit("mission:updated", {
+    id: mission.id,
+    membersCount: mission.membersCount,
+    spotsLeft: mission.spotsLeft,
+  });
 }
 
 // POST /api/missions/:id/join
 export async function joinMission(req, res) {
-  // TODO:
-  //   1. const mission = await missionService.joinMission(id, req.user)
-  //   2. (optional) req.app.get("io").to(`mission:${id}`).emit("mission:updated", { id, membersCount })
-  //   3. sendSuccess(res, mission, { message: "You're in!" })
+  const mission = await missionService.joinMission(req.validated.params.id, req.user);
+  broadcastMembers(req, mission);
+  sendSuccess(res, mission, { message: "You're in!" });
 }
 
 // POST /api/missions/:id/leave
 export async function leaveMission(req, res) {
-  // TODO: missionService.leaveMission(id, req.user) → sendSuccess
+  const mission = await missionService.leaveMission(req.validated.params.id, req.user);
+  broadcastMembers(req, mission);
+  sendSuccess(res, mission, { message: "You've left the mission." });
 }
 
 // POST /api/missions/:id/check-in
 export async function checkIn(req, res) {
-  // TODO: missionService.checkIn(id, req.user, req.validated.body) → sendSuccess(..., { message: "Checked in. Thank you for showing up!" })
+  // TODO (Step 6 — Check-in): missionService.checkIn(id, req.user, req.validated.body) → sendSuccess(..., { message: "Checked in. Thank you for showing up!" })
 }
 
 // GET /api/missions/mine?scope=upcoming|past
 export async function listMyMissions(req, res) {
-  // TODO: missionService.listMyMissions(req.user, { scope: req.query.scope, ...getPagination(req.query) })
+  const query = req.validated.query;
+  const result = await missionService.listMyMissions(req.user, { ...query, ...getPagination(query) });
+  sendSuccess(res, { items: result.items, total: result.total }, { meta: result.meta });
 }

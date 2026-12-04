@@ -17,8 +17,10 @@ import {
   listMissionsQuery,
   missionIdParams,
   missionDetailsQuery,
+  myMissionsQuery,
   createMissionBody,
   updateMissionBody,
+  cancelMissionBody,
   checkInBody,
 } from "../validators/mission.validator.js";
 import { submitRatingsBody } from "../validators/rating.validator.js";
@@ -30,19 +32,23 @@ const router = Router();
 // Every mission route needs a signed-in user.
 router.use(requireUser);
 
-// ✅ EXAMPLE — the pattern for every route: path, validation, controller
-router.get("/", validate({ query: listMissionsQuery }), missions.listMissions);
+const params = { params: missionIdParams };
 
-// TODO: wire up the rest following the example above:
-//   GET    /mine                   → missions.listMyMissions
-//   GET    /:id                    → validate({ params: missionIdParams, query: missionDetailsQuery }), missions.getMission
-//   POST   /                       → writeLimiter, validate({ body: createMissionBody }), missions.createMission
-//   PATCH  /:id                    → validate({ params, body: updateMissionBody }), missions.updateMission
-//   DELETE /:id                    → validate({ params }), missions.cancelMission
-//   POST   /:id/join               → missions.joinMission
-//   POST   /:id/leave              → missions.leaveMission
-//   POST   /:id/check-in           → validate({ params, body: checkInBody }), missions.checkIn
-//   POST   /:id/ratings            → validate({ params, body: submitRatingsBody }), ratings.submitRatings
-// HINT: ORDER MATTERS — put "/mine" BEFORE "/:id", or Express will treat "mine" as an id.
+// ORDER MATTERS: "/mine" goes BEFORE "/:id", or Express would treat "mine" as an id.
+router.get("/", validate({ query: listMissionsQuery }), missions.listMissions);
+router.get("/mine", validate({ query: myMissionsQuery }), missions.listMyMissions);
+router.get("/:id", validate({ ...params, query: missionDetailsQuery }), missions.getMission);
+
+router.post("/", writeLimiter, validate({ body: createMissionBody }), missions.createMission);
+router.patch("/:id", validate({ ...params, body: updateMissionBody }), missions.updateMission);
+router.delete("/:id", validate({ ...params, body: cancelMissionBody }), missions.cancelMission);
+
+router.post("/:id/join", validate(params), missions.joinMission);
+router.post("/:id/leave", validate(params), missions.leaveMission);
+
+// TODO (Step 6): add these once their services are written. Registering a route
+// whose controller never responds makes the request hang.
+//   POST   /:id/check-in   → validate({ ...params, body: checkInBody }), missions.checkIn
+//   POST   /:id/ratings    → validate({ ...params, body: submitRatingsBody }), ratings.submitRatings
 
 export default router;

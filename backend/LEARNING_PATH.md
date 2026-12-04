@@ -156,7 +156,7 @@ Do these in any order:
 | Feature | Files | Quick test |
 |---|---|---|
 | Notifications | `notification.service.js`, `notification.controller.js`, `notification.routes.js` | Join someone's mission, then the host sees it at `GET /api/notifications` and receives the `notification:new` socket event |
-| Report / block | `report.validator.js`, `report.service.js` (createReport), `report.controller.js`, `report.routes.js`, `user.service.js` (blockUser, getHiddenUserIds) | `POST /api/reports` → 201; `POST /api/users/:id/block` → their missions disappear from `GET /api/missions`; the 11th report in an hour → 429 |
+| Report / block | `report.validator.js`, `report.service.js` (createReport), `report.controller.js`, `report.routes.js`, `user.service.js` (blockUser; getHiddenUserIds is already done in Step 4) | `POST /api/reports` → 201; `POST /api/users/:id/block` → their missions disappear from `GET /api/missions`; the 11th report in an hour → 429 |
 | Profile + stats | `user.validator.js`, the rest of `user.service.js`/`user.controller.js` | `PATCH /api/users/me {"bio":"Hi"}` works; `{"role":"admin"}` → 422 |
 | Check-in | `mission.service.js` → `checkIn` | Wrong location → 409; right location within the time window → `stats.hoursContributed` goes up |
 | Ratings + reliability | `rating.validator.js`, `rating.service.js`, `rating.controller.js` | Rate twice → 409; `reliability.average` changes |
@@ -217,13 +217,13 @@ Do these in any order:
 - [ ] ✅ 401 without a token, 200 with one; webhook syncs users
 
 ### Step 4 — Missions
-- [ ] utils/pagination.js
-- [ ] utils/dates.js
-- [ ] utils/serialize.js
-- [ ] validators/mission.validator.js
-- [ ] services/mission.service.js
-- [ ] controllers/mission.controller.js
-- [ ] routes/mission.routes.js
+- [x] utils/pagination.js
+- [x] utils/dates.js
+- [x] utils/serialize.js
+- [x] validators/mission.validator.js
+- [x] services/mission.service.js
+- [x] controllers/mission.controller.js
+- [x] routes/mission.routes.js
 - [ ] ✅ Frontend works against the real API
 
 ### Step 5 — Chat

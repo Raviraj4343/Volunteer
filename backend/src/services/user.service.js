@@ -164,9 +164,10 @@ export async function unblockUser(userId, targetId) {
 
 /** Ids the viewer shouldn't see: people they blocked + people who blocked them. */
 export async function getHiddenUserIds(userId) {
-  // TODO:
-  //   1. me.blockedUsers
-  //   2. + User.find({ blockedUsers: userId }).distinct("_id")
-  //   3. return the combined array
-  // HINT: Used by mission.service (hide their missions) and chat (hide their messages).
+  // Used by mission.service (hide their missions) and chat (hide their messages).
+  const [me, blockedMe] = await Promise.all([
+    User.findById(userId).select("blockedUsers").lean(),
+    User.find({ blockedUsers: userId }).distinct("_id"),
+  ]);
+  return [...(me?.blockedUsers ?? []), ...blockedMe];
 }
