@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from "react-router";
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@clerk/react";
 import { FullScreenLoader } from "@/components/common/FullScreenLoader";
 
 export function ProtectedRoute() {

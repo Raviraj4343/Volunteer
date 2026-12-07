@@ -9,6 +9,8 @@
  *   routes/webhook.routes.js → mounted BEFORE express.json() (needs the raw body)
  *   server.js                → calls createApp()
  */
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
@@ -21,6 +23,9 @@ import { notFound } from "./middlewares/notFound.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
 import webhookRoutes from "./routes/webhook.routes.js";
 import apiRoutes from "./routes/index.js";
+
+// Small, background-free copy of resources/volunteer.png (the original stays as the master file).
+const LOGO_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "resources", "logo-256.png");
 
 export function createApp() {
   const app = express();
@@ -41,6 +46,12 @@ export function createApp() {
 
   // Reads the Bearer token on every request. It doesn't block; requireUser does that.
   app.use(clerkMiddleware());
+
+  // Brand logo at a stable URL: the browser tab icon when someone opens the API directly,
+  // and an absolute image URL for future emails / push notifications. Cached for a day.
+  app.get(["/favicon.ico", "/logo.png"], (req, res) => {
+    res.sendFile(LOGO_FILE, { maxAge: "1d" });
+  });
 
   // ABOVE the limiter, so uptime checks never get a 429.
   app.get("/api/health", (req, res) => sendSuccess(res, { status: "ok" }));

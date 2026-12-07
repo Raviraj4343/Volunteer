@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { SignIn, SignUp } from "@clerk/clerk-react";
+import { SignIn, SignUp } from "@clerk/react";
 import { Logo } from "@/components/common/Logo";
 
 function AuthShell({ title, subtitle, children }) {

@@ -1,4 +1,4 @@
-import { useAuth, useUser } from "@clerk/clerk-react";
+import { useAuth, useUser } from "@clerk/react";
 import { setApiSession } from "@/services/api";
 
 // Hands the Clerk session to the API client so every request is

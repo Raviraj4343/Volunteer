@@ -1,14 +1,20 @@
 import { cn } from "@/lib/utils";
+import logoUrl from "@/assets/logo.webp";
 
+// Source artwork: backend/src/resources/volunteer.png (cleaned + resized copies live in
+// src/assets/logo.webp and public/ icons). On dark/brand backgrounds pass `inverted` so the
+// round mark sits on a white disc and the green shirts don't blend into the background.
 export function LogoMark({ className, inverted = false }) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden className={cn("size-8", className)}>
-      <rect width="32" height="32" rx="9" fill={inverted ? "#fff" : "var(--primary)"} />
-      <path
-        d="M16 24s-7-4.4-7-9.5A3.9 3.9 0 0 1 16 12a3.9 3.9 0 0 1 7 2.5C23 19.6 16 24 16 24Z"
-        fill={inverted ? "var(--primary)" : "#fff"}
-      />
-    </svg>
+    <span
+      className={cn(
+        "inline-flex size-9 shrink-0 items-center justify-center",
+        inverted && "rounded-full bg-white p-0.5",
+        className,
+      )}
+    >
+      <img src={logoUrl} alt="" width={256} height={256} draggable={false} className="size-full object-contain" />
+    </span>
   );
 }
 
