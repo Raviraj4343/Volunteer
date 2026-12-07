@@ -1,4 +1,3 @@
-import { io } from "socket.io-client";
 import { API_ORIGIN, isMockApi, getSessionToken, chatApi, ApiError } from "@/services/api";
 import { emit, on } from "./bus";
 
@@ -9,11 +8,19 @@ export { on } from "./bus";
 const FORWARDED_EVENTS = ["message:new", "message:deleted", "typing", "notification:new", "mission:updated"];
 
 let socket = null;
+let connecting = false; // socket.io-client is still downloading
+let stopped = false; // disconnect was requested (e.g. sign-out, or StrictMode's test unmount)
 const openChats = new Set(); // rooms to re-join after a reconnect
 
 /** Connect once the user is signed in. Safe to call more than once. */
-export function connectRealtime() {
-  if (isMockApi || socket) return;
+export async function connectRealtime() {
+  stopped = false; // set first: a reconnect while the first call is still loading must win
+  if (isMockApi || socket || connecting) return;
+  connecting = true;
+  // socket.io-client is only downloaded once a signed-in user opens the app.
+  const { io } = await import("socket.io-client");
+  connecting = false;
+  if (socket || stopped) return; // disconnected (or connected elsewhere) while loading
 
   socket = io(API_ORIGIN, {
     // A function, so every (re)connect sends a fresh Clerk token (they expire after ~60 s).
@@ -33,6 +40,7 @@ export function connectRealtime() {
 }
 
 export function disconnectRealtime() {
+  stopped = true;
   socket?.disconnect();
   socket = null;
   openChats.clear();

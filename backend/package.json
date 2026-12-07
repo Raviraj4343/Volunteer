@@ -2,7 +2,7 @@
   "name": "volunteer-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "Volunteer API — Express + MongoDB + Clerk + Socket.io",
+  "description": "Volunteer API \u2014 Express + MongoDB + Clerk + Socket.io",
   "type": "module",
   "main": "src/server.js",
   "engines": {
@@ -11,7 +11,8 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "check": "node --check src/server.js"
+    "check": "node --check src/server.js",
+    "sync-indexes": "node scripts/sync-indexes.js"
   },
   "dependencies": {
     "@clerk/express": "^2.1.94",

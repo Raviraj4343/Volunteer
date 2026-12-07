@@ -23,6 +23,8 @@ export function missionPhase(mission, now = Date.now()) {
   return "upcoming";
 }
 
+// Small local cache of "I rated this mission", used where the API doesn't send
+// `hasRated` (mission lists). The details endpoint is the source of truth.
 const ratedKey = (id) => `volunteer.rated.${id}`;
 export const hasRated = (id) => {
   try {

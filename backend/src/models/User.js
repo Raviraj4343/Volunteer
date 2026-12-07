@@ -3,6 +3,23 @@ import { USER_ROLES } from "../config/constants.js";
 
 const { Schema } = mongoose;
 
+const homePointSchema = new Schema(
+  {
+    type: { type: String, enum: ["Point"], required: true, default: "Point" },
+    coordinates: {
+      type: [Number],
+      required: true,
+      validate: {
+        validator: (c) =>
+          Array.isArray(c) && c.length === 2 && c.every(Number.isFinite) &&
+          c[0] >= -180 && c[0] <= 180 && c[1] >= -90 && c[1] <= 90,
+        message: "Invalid GeoJSON coordinates. Expected [longitude, latitude].",
+      },
+    },
+  },
+  { _id: false }
+);
+
 const userSchema = new Schema(
   {
     // Clerk identity
@@ -46,29 +63,13 @@ const userSchema = new Schema(
       default: "",
     },
 
-    // GeoJSON Point
+    // GeoJSON Point, or absent. A sub-schema (not a plain nested object) so a user
+    // WITHOUT a home location stores nothing at all. The old nested version saved
+    // { coordinates: [] } for every new user, which the 2dsphere index rejects
+    // ("Can't extract geo keys") → every sign-up failed with a 500.
     homeLocation: {
-      type: {
-        type: String,
-        enum: ["Point"],
-      },
-      coordinates: {
-        type: [Number],
-        validate: {
-          validator: function (coordinates) {
-            if (!coordinates || coordinates.length === 0) return true;
-
-            return (
-              coordinates.length === 2 &&
-              coordinates[0] >= -180 &&
-              coordinates[0] <= 180 &&
-              coordinates[1] >= -90 &&
-              coordinates[1] <= 90
-            );
-          },
-          message: "Invalid GeoJSON coordinates.",
-        },
-      },
+      type: homePointSchema,
+      default: undefined,
     },
 
     // Authorization

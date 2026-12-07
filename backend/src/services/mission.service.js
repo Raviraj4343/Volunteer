@@ -13,6 +13,7 @@
 import mongoose from "mongoose";
 import { Mission } from "../models/Mission.js";
 import { User } from "../models/User.js";
+import { Rating } from "../models/Rating.js";
 import { ApiError } from "../utils/ApiError.js";
 import {
   toPoint,
@@ -158,7 +159,11 @@ export async function getMissionById(id, viewer, origin) {
   if (isHidden(hidden, mission.host?._id)) throw ApiError.notFound(NOT_FOUND);
 
   const distanceKm = origin ? distanceKmBetween(origin, fromPoint(mission.location.point)) : null;
-  return toMissionDTO(mission, { viewerId: viewer._id, distanceKm, includeMembers: true });
+  const dto = toMissionDTO(mission, { viewerId: viewer._id, distanceKm, includeMembers: true });
+
+  // Lets the frontend hide "Rate your crew" once you've rated (only members can rate).
+  dto.hasRated = dto.isMember ? Boolean(await Rating.exists({ mission: mission._id, rater: viewer._id })) : false;
+  return dto;
 }
 
 /** A cover image must be one this user uploaded (so nobody can point at, or later delete, someone else's). */

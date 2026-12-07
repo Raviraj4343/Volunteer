@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { Outlet } from "react-router";
+import { Loader2 } from "lucide-react";
 import { BottomNav } from "./BottomNav";
 import { Sidebar } from "./Sidebar";
 import { ScrollToTop } from "./ScrollToTop";
@@ -12,7 +14,15 @@ export function AppLayout() {
       <Sidebar />
       {/* Bottom padding leaves room for the mobile tab bar */}
       <main className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
-        <Outlet />
+        <Suspense
+          fallback={
+            <div className="flex min-h-[60dvh] items-center justify-center" role="status" aria-label="Loading">
+              <Loader2 className="size-7 animate-spin text-primary" />
+            </div>
+          }
+        >
+          <Outlet />
+        </Suspense>
       </main>
       <BottomNav />
     </div>

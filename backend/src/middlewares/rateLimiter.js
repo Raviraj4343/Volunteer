@@ -6,7 +6,8 @@
  * Used in: app.js (apiLimiter on all /api routes) and specific routes that
  * need stricter limits (reports, mission creation, uploads).
  */
-import { rateLimit } from "express-rate-limit";
+import { rateLimit, ipKeyGenerator } from "express-rate-limit";
+import { getAuth } from "@clerk/express";
 import { env } from "../config/env.js";
 
 // TODO: fill in the options for each limiter:
@@ -19,8 +20,21 @@ import { env } from "../config/env.js";
 //       For per-user limits, keyGenerator can use the Clerk userId instead of the IP.
 //       Remember app.set("trust proxy", 1) in app.js or every user shares one IP in production!
 
+/**
+ * Signed-in users are limited per account; everyone else per IP.
+ * Why: on college/office Wi-Fi hundreds of people share one IP, and per-IP limits
+ * would block all of them because of one heavy user.
+ * ipKeyGenerator groups IPv6 addresses by /56, so one machine can't dodge the limit
+ * by rotating through its many IPv6 addresses.
+ */
+function userOrIpKey(req) {
+  const userId = getAuth(req)?.userId;
+  return userId ? `user:${userId}` : `ip:${ipKeyGenerator(req.ip)}`;
+}
+
 const commonOptions = {
   standardHeaders: "draft-8",
+  keyGenerator: userOrIpKey,
   legacyHeaders: false,
 
   handler: (req, res)=>{
@@ -39,11 +53,18 @@ export const apiLimiter = rateLimit({
   limit: env.RATE_LIMIT_MAX,
 });
 
-export const writeLimiter = rateLimit({
-  // TODO: stricter — e.g. 20 creates per hour. Use on POST /missions and POST /uploads.
+// Separate instances = separate counters: uploading a few photos shouldn't
+// use up your mission-creation allowance.
+export const missionCreateLimiter = rateLimit({
   ...commonOptions,
-  windowMs: 60*60*1000,
+  windowMs: 60 * 60 * 1000,
   limit: 20,
+});
+
+export const uploadLimiter = rateLimit({
+  ...commonOptions,
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
 });
 
 export const reportLimiter = rateLimit({

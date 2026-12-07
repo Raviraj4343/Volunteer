@@ -32,7 +32,32 @@ const envSchema = z.object({
 
   RATE_LIMIT_WINDOW_MS: positiveInt,
   RATE_LIMIT_MAX: positiveInt,
-});
+})
+  // Production-only safety checks: settings that are fine locally but dangerous when deployed.
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV !== "production") return;
+    for (const url of env.CLIENT_URLS) {
+      if (!/^https:\/\//.test(url) || /localhost|127\.0\.0\.1/.test(url)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["CLIENT_URLS"],
+          message: `"${url}" — in production every frontend URL must be https:// and not localhost`,
+        });
+      }
+    }
+    // Real secrets look like "whsec_" + ~32 random characters.
+    const secret = env.CLERK_WEBHOOK_SIGNING_SECRET;
+    if (!secret.startsWith("whsec_") || secret.length < 30 || /xxx/i.test(secret)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["CLERK_WEBHOOK_SIGNING_SECRET"],
+        message: "Still a placeholder. Copy the Signing Secret of your production webhook endpoint in Clerk.",
+      });
+    }
+    if (env.CLERK_PUBLISHABLE_KEY.startsWith("pk_test_") || env.CLERK_SECRET_KEY.startsWith("sk_test_")) {
+      console.warn("⚠ Using Clerk development keys (pk_test_/sk_test_) in production. Fine for a demo; switch to a production instance for real users.");
+    }
+  });
 
 function loadEnv() {
   // safeParse never throws: it returns { success, data } or { success, error }.

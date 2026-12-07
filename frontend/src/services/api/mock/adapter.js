@@ -292,6 +292,7 @@ const routes = [
       return {
         ...serializeMission(mission, { me, origin }),
         members: mission.memberIds.map(findUser).filter(Boolean).map(publicUser),
+        hasRated: Boolean(me && db.ratings.some((r) => r.missionId === mission.id && r.raterId === me.id)),
       };
     },
   },

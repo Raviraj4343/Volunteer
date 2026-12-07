@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { CATEGORIES } from "@/config/categories";
-import { formatMissionDate } from "@/lib/format";
+import { formatMissionDate, formatPeople } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useMyMissions } from "@/features/missions/hooks/useMissions";
 
@@ -31,7 +31,7 @@ function ChatRow({ mission }) {
         <div className="min-w-0 flex-1">
           <p className={cn("truncate font-semibold", cancelled && "text-muted-foreground line-through")}>{mission.title}</p>
           <p className="truncate text-sm text-muted-foreground">
-            {cancelled ? "Cancelled" : formatMissionDate(mission.startsAt)} · {mission.membersCount} people
+            {cancelled ? "Cancelled" : formatMissionDate(mission.startsAt)} · {formatPeople(mission.membersCount)}
           </p>
         </div>
         {mission.isHost && (

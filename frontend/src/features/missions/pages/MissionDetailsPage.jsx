@@ -291,7 +291,8 @@ export function MissionDetailsPage() {
 
   const { host, location } = mission;
   const phase = missionPhase(mission);
-  const rated = ratedNow || hasRated(mission.id);
+  // Server truth (mission.hasRated); the local flag covers the moment right after submitting.
+  const rated = ratedNow || mission.hasRated || hasRated(mission.id);
   const actionProps = {
     mission,
     phase,

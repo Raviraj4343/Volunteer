@@ -17,3 +17,8 @@ export function formatDuration(hours) {
 export function timeAgo(iso) {
   return formatDistanceToNowStrict(new Date(iso), { addSuffix: true });
 }
+
+/** "1 person", "4 people" */
+export function formatPeople(count) {
+  return `${count} ${count === 1 ? "person" : "people"}`;
+}

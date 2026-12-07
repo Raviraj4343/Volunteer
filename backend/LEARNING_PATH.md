@@ -169,15 +169,15 @@ Do these in any order:
 
 ## Production checklist (before deploying)
 
-- [ ] `helmet()` and CORS restricted to your real frontend URL
-- [ ] `app.set("trust proxy", 1)` on Render/Railway
-- [ ] Rate limits on all routes; stricter ones on create, report and upload
-- [ ] Every route validates params, query and body with Zod
-- [ ] No 500 response leaks `err.message` or a stack trace
-- [ ] Indexes exist (check in Atlas) and every list endpoint is paginated
-- [ ] Atlas Network Access allows only your host's IPs (not 0.0.0.0/0)
-- [ ] Clerk webhook points at the production URL, with a new signing secret
-- [ ] `.env` was never committed (`git log -p | grep MONGODB_URI` finds nothing)
+- [x] `helmet()` and CORS restricted to your real frontend URL (in production the server refuses http:// or localhost in CLIENT_URLS)
+- [x] `app.set("trust proxy", 1)` on Render/Railway
+- [x] Rate limits on all routes; stricter ones on create, report and upload (per user when signed in, per IP otherwise)
+- [x] Every route validates params, query and body with Zod
+- [x] No 500 response leaks `err.message` or a stack trace (needs NODE_ENV=production, which render.yaml sets)
+- [x] Indexes exist (check in Atlas) and every list endpoint is paginated. On a new production DB run `npm run sync-indexes` once
+- [ ] Atlas Network Access allows only your host's IPs (not 0.0.0.0/0) (see DEPLOY.md step 5)
+- [ ] Clerk webhook points at the production URL, with a new signing secret (see DEPLOY.md step 3)
+- [x] `.env` was never committed (checked 2026-12-07: only placeholders in .env.example)
 
 ---
 
@@ -214,7 +214,7 @@ Do these in any order:
 - [x] validators/common.validator.js
 - [x] middlewares/validate.js
 - [x] routes/index.js + GET /users/me
-- [ ] ✅ 401 without a token, 200 with one; webhook syncs users
+- [x] ✅ 401 without a token, 200 with one; webhook syncs users (tested 2026-12-07 with a locally signed event; still send one real event from Clerk once deployed)
 
 ### Step 4 — Missions
 - [x] utils/pagination.js
@@ -224,7 +224,7 @@ Do these in any order:
 - [x] services/mission.service.js
 - [x] controllers/mission.controller.js
 - [x] routes/mission.routes.js
-- [ ] ✅ Frontend works against the real API
+- [x] ✅ Frontend works against the real API
 
 ### Step 5 — Chat
 - [x] validators/chat.validator.js
@@ -233,7 +233,7 @@ Do these in any order:
 - [x] routes/chat.routes.js
 - [x] sockets/index.js
 - [x] sockets/chat.socket.js
-- [ ] ✅ Two clients chat live; non-members blocked
+- [x] ✅ Two clients chat live; non-members blocked
 
 ### Step 6 — The rest
 - [x] Notifications

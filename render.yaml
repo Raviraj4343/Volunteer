@@ -1,0 +1,73 @@
+# Render Blueprint — deploys the API and the website from this repo.
+# Render dashboard → New → Blueprint → pick this repo. Render reads this file,
+# then asks you for every value marked `sync: false` (secrets are never stored in git).
+# Full guide: DEPLOY.md
+
+services:
+  # ── Backend: Express + Socket.io ─────────────────────────────────────────
+  - type: web
+    name: volunteer-api
+    runtime: node
+    rootDir: backend
+    plan: free # free instances sleep after 15 min idle; the first request then takes ~1 min
+    region: singapore # closest Render region to India
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production # hides stack traces and turns on the production env checks
+      - key: NODE_VERSION
+        value: "22"
+      - key: CLIENT_URLS
+        sync: false # https://volunteer-web.onrender.com (your website URL, comma-separate several)
+      - key: MONGODB_URI
+        sync: false
+      - key: CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: CLERK_WEBHOOK_SIGNING_SECRET
+        sync: false # from the PRODUCTION webhook endpoint, not your ngrok one
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: RATE_LIMIT_WINDOW_MS
+        value: "900000"
+      - key: RATE_LIMIT_MAX
+        value: "300"
+      # PORT is set by Render automatically.
+
+  # ── Frontend: Vite static site ───────────────────────────────────────────
+  - type: web
+    name: volunteer-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      # VITE_* values are baked in at BUILD time: change them → redeploy.
+      - key: VITE_API_BASE_URL
+        sync: false # https://volunteer-api.onrender.com/api
+      - key: VITE_CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: VITE_MAP_TILE_URL
+        sync: false # optional, see frontend/.env.example
+    routes:
+      # Single-page app: every path serves index.html and React Router takes over.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable # file names contain a content hash
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin

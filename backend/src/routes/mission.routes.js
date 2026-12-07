@@ -12,7 +12,7 @@
 import { Router } from "express";
 import { requireUser } from "../middlewares/auth.js";
 import { validate } from "../middlewares/validate.js";
-import { writeLimiter } from "../middlewares/rateLimiter.js";
+import { missionCreateLimiter } from "../middlewares/rateLimiter.js";
 import {
   listMissionsQuery,
   missionIdParams,
@@ -39,7 +39,7 @@ router.get("/", validate({ query: listMissionsQuery }), missions.listMissions);
 router.get("/mine", validate({ query: myMissionsQuery }), missions.listMyMissions);
 router.get("/:id", validate({ ...params, query: missionDetailsQuery }), missions.getMission);
 
-router.post("/", writeLimiter, validate({ body: createMissionBody }), missions.createMission);
+router.post("/", missionCreateLimiter, validate({ body: createMissionBody }), missions.createMission);
 router.patch("/:id", validate({ ...params, body: updateMissionBody }), missions.updateMission);
 router.delete("/:id", validate({ ...params, body: cancelMissionBody }), missions.cancelMission);
 

@@ -1,5 +1,4 @@
 import { ApiError } from "./errors";
-import { mockRequest } from "./mock/adapter";
 
 // The only thing that changes when the real backend is ready:
 // set VITE_API_BASE_URL in .env (e.g. http://localhost:5000/api).
@@ -35,6 +34,8 @@ async function requestRaw(method, path, { query, body } = {}) {
   const params = cleanQuery(query);
 
   if (isMockApi) {
+    // Loaded on demand, so the mock data never ships to users of the real API.
+    const { mockRequest } = await import("./mock/adapter");
     const data = await mockRequest({ method, path, query: params, body, me: session.user });
     // Mock list routes return { items, meta } — split them the same way as the real API.
     if (data && typeof data === "object" && "meta" in data && Array.isArray(data.items)) {

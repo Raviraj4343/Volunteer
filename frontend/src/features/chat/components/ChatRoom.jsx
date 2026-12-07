@@ -15,7 +15,7 @@ import { ErrorState } from "@/components/common/ErrorState";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { ReportDialog } from "@/features/safety/ReportDialog";
 import { CATEGORIES } from "@/config/categories";
-import { formatMissionDate } from "@/lib/format";
+import { formatMissionDate, formatPeople } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useMission } from "@/features/missions/hooks/useMissions";
 import { useMe } from "@/features/profile/hooks/useProfile";
@@ -272,7 +272,7 @@ export function ChatRoom({ missionId }) {
             <span className="min-w-0">
               <span className="block truncate font-bold">{mission.title}</span>
               <span className="block truncate text-xs text-muted-foreground">
-                {cancelled ? "Cancelled" : formatMissionDate(mission.startsAt)} · {mission.membersCount} people
+                {cancelled ? "Cancelled" : formatMissionDate(mission.startsAt)} · {formatPeople(mission.membersCount)}
               </span>
             </span>
           </Link>

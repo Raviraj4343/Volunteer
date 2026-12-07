@@ -30,11 +30,20 @@ export async function handleClerkWebhook(req, res) {
   // 2. Verify the signature against the RAW body (a Buffer, thanks to express.raw()).
   //    Never skip this: without it anyone could POST fake "user.created" events.
   const wh = new Webhook(env.CLERK_WEBHOOK_SIGNING_SECRET);
-  let evt;
   try {
-    evt = wh.verify(req.body, headers);
+    // svix v2: verify() only checks the signature (it throws if it's wrong) and returns
+    // nothing. (v1 returned the parsed event — code written for v1 crashes here.)
+    wh.verify(req.body, headers);
   } catch {
     throw ApiError.badRequest("Invalid signature");
+  }
+
+  // Only parse AFTER verifying: the bytes are now known to come from Clerk.
+  let evt;
+  try {
+    evt = JSON.parse(Buffer.isBuffer(req.body) ? req.body.toString("utf8") : String(req.body));
+  } catch {
+    throw ApiError.badRequest("Invalid JSON payload");
   }
 
   // 3. Apply the event. Unknown event types are ignored.
