@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { UserButton, useUser } from "@clerk/react";
-import { Bell, GraduationCap, List, Map as MapIcon, MapPin, SearchX } from "lucide-react";
+import { Bell, GraduationCap, List, Loader2, LocateFixed, Map as MapIcon, MapPin, SearchX } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { LogoMark } from "@/components/common/Logo";
-import { useUserLocation } from "@/hooks/useUserLocation";
+import { getCurrentPosition, useUserLocation } from "@/hooks/useUserLocation";
+import { useUpdateMe } from "@/features/profile/hooks/useProfile";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { cn } from "@/lib/utils";
 import { useMissions } from "../hooks/useMissions";
@@ -52,10 +54,38 @@ function MobileHeader() {
   );
 }
 
+/** Saves the browser's position as the user's home location, so "near you" means near them. */
+function UseMyLocationButton() {
+  const update = useUpdateMe();
+  const [locating, setLocating] = useState(false);
+  const busy = locating || update.isPending;
+
+  const locate = async () => {
+    setLocating(true);
+    try {
+      const { lat, lng } = await getCurrentPosition();
+      update.mutate({ homeLocation: { lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5 } });
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  return (
+    <Button variant="outline" size="sm" onClick={locate} disabled={busy}>
+      {busy ? <Loader2 className="animate-spin" /> : <LocateFixed />}
+      Use my location
+    </Button>
+  );
+}
+
 export function HomePage() {
   const { user } = useUser();
   const location = useUserLocation();
-  const { filters, setFilter, resetFilters, activeCount } = useMissionFilters();
+  // Without a saved location we only have a fallback city, so don't cut the list at 10 km of it.
+  const defaultDistance = location.isDefault ? "any" : "10";
+  const { filters, setFilter, resetFilters, activeCount } = useMissionFilters({ defaultDistance });
   const { view, ...apiFilters } = filters;
 
   // Search typing is local; the URL (and the API call) update after a pause.
@@ -93,12 +123,14 @@ export function HomePage() {
             ) : (
               <>
                 <span className="font-semibold text-foreground">{missions.length}</span>
-                {missions.length === 1 ? "mission" : "missions"} near {location.label}
+                {missions.length === 1 ? "mission" : "missions"}
+                {filters.distance === "any" && location.isDefault ? " · closest first" : ` near ${location.label}`}
               </>
             )}
           </p>
-          <div className="flex items-center gap-2">
-            <DistanceFilter value={filters.distance} onChange={(v) => setFilter("distance", v)} />
+          <div className="flex flex-wrap items-center gap-2">
+            {location.isDefault && location.ready && <UseMyLocationButton />}
+            <DistanceFilter value={filters.distance} defaultValue={defaultDistance} onChange={(v) => setFilter("distance", v)} />
             <DateFilter value={filters.date} onChange={(v) => setFilter("date", v)} />
           </div>
         </div>
@@ -120,6 +152,11 @@ export function HomePage() {
             description="Try widening the distance or picking a different date. Or start one yourself — someone nearby is probably waiting for it."
             action={
               <div className="flex flex-col gap-2 sm:flex-row">
+                {filters.distance !== "any" && (
+                  <Button variant="outline" onClick={() => setFilter("distance", "any")}>
+                    Show any distance
+                  </Button>
+                )}
                 {activeCount > 0 && (
                   <Button variant="outline" onClick={() => { setSearch(""); resetFilters(); }}>
                     Clear filters
@@ -135,6 +172,7 @@ export function HomePage() {
           <MissionsMap
             missions={missions}
             center={location}
+            showUser={!location.isDefault}
             className="h-[calc(100dvh-20rem)] min-h-[420px] border-y sm:mx-6 sm:rounded-3xl sm:border lg:mx-10 lg:h-[calc(100dvh-19rem)]"
           />
         ) : (

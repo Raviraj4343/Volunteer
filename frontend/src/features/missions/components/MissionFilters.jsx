@@ -92,8 +92,8 @@ export function SelectChip({ label, value, options, onChange, defaultValue }) {
   );
 }
 
-export function DistanceFilter({ value, onChange }) {
-  return <SelectChip label="Distance" value={value} options={DISTANCE_OPTIONS} defaultValue="10" onChange={onChange} />;
+export function DistanceFilter({ value, onChange, defaultValue = "10" }) {
+  return <SelectChip label="Distance" value={value} options={DISTANCE_OPTIONS} defaultValue={defaultValue} onChange={onChange} />;
 }
 
 export function DateFilter({ value, onChange }) {
