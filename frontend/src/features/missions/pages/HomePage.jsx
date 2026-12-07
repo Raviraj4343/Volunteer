@@ -11,6 +11,7 @@ import { ThemeMenuButton } from "@/components/common/ThemeToggle";
 import { getCurrentPosition, useUserLocation } from "@/hooks/useUserLocation";
 import { useUpdateMe } from "@/features/profile/hooks/useProfile";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { userProfileProps } from "@/features/auth/clerkAppearance";
 import { cn } from "@/lib/utils";
 import { useMissions } from "../hooks/useMissions";
 import { useMissionFilters } from "../hooks/useMissionFilters";
@@ -50,7 +51,7 @@ function MobileHeader() {
           </Link>
         </Button>
         <ThemeMenuButton />
-        <UserButton />
+        <UserButton userProfileProps={userProfileProps} />
       </div>
     </header>
   );

@@ -8,6 +8,7 @@ import { ErrorState } from "@/components/common/ErrorState";
 import { ThemeSegmented } from "@/components/common/ThemeToggle";
 import { CATEGORIES } from "@/config/categories";
 import { formatMissionDate } from "@/lib/format";
+import { userProfileProps } from "@/features/auth/clerkAppearance";
 import { cn } from "@/lib/utils";
 import { useMyMissions } from "@/features/missions/hooks/useMissions";
 import { hasRated, missionPhase } from "@/features/missions/components/MissionActions";
@@ -161,7 +162,7 @@ export function MyProfilePage() {
             <Button variant="outline" onClick={() => setEditOpen(true)}>
               <Pencil /> Edit profile
             </Button>
-            <Button variant="ghost" size="icon" onClick={() => openUserProfile()} aria-label="Account settings">
+            <Button variant="ghost" size="icon" onClick={() => openUserProfile(userProfileProps)} aria-label="Account settings">
               <Settings className="size-5" />
             </Button>
           </>

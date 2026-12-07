@@ -55,3 +55,11 @@ export function getClerkAppearance(resolvedTheme = "light") {
     },
   };
 }
+
+// Options for Clerk's "Manage account" window (opened from <UserButton> and the profile
+// page's settings button). Clerk adds an "API keys" page there when API keys are enabled
+// for the Clerk application. Our backend only accepts signed-in session tokens, never
+// these keys, so the page is hidden: it would only confuse people.
+export const userProfileProps = {
+  apiKeysProps: { hide: true },
+};
