@@ -10,7 +10,6 @@ import {
   Eye,
   GraduationCap,
   ImagePlus,
-  ImageUp,
   LayoutGrid,
   Lightbulb,
   Loader2,
@@ -19,7 +18,6 @@ import {
   PenLine,
   ShieldCheck,
   Siren,
-  Trash2,
   Users,
   X,
 } from "lucide-react";
@@ -35,11 +33,12 @@ import { CATEGORY_LIST } from "@/config/categories";
 import { useUserLocation } from "@/hooks/useUserLocation";
 import { formatDuration, formatMissionDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { ApiError, getErrorMessage, uploadsApi } from "@/services/api";
+import { ApiError, getErrorMessage } from "@/services/api";
 import { useCreateMission, useMission, useUpdateMission } from "@/features/missions/hooks/useMissions";
 import { MissionCover } from "@/features/missions/components/MissionCover";
 import { Field, FormSection, fieldA11y, ListInput, NumberStepper, OptionChips, SegmentedControl, Toggle } from "./FormBits";
 import { LocationPicker } from "./LocationPicker";
+import { MAX_PHOTOS, PhotoUploader } from "./PhotoUploader";
 
 const DRAFT_KEY = "volunteer.missionDraft.v1";
 
@@ -90,7 +89,7 @@ function emptyForm() {
     tags: [],
     urgent: false,
     study: { subject: "", exam: "", level: "Intermediate" },
-    coverImage: null,
+    images: [],
   };
 }
 
@@ -109,8 +108,14 @@ function formFromMission(m) {
     tags: m.tags ?? [],
     urgent: Boolean(m.urgent),
     study: { subject: "", exam: "", level: "Intermediate", ...m.study },
-    coverImage: m.coverImage ? { url: m.coverImage.url, publicId: m.coverImage.publicId } : null,
+    images: imagesOf(m),
   };
+}
+
+/** Photos of a mission or saved draft (older ones only had a single coverImage). */
+function imagesOf(m) {
+  const list = m.images?.length ? m.images : m.coverImage ? [m.coverImage] : [];
+  return list.map(({ url, publicId }) => ({ url, publicId }));
 }
 
 function startsAtOf(form) {
@@ -167,7 +172,8 @@ function toPayload(form) {
     payload.study = { subject: form.study.subject.trim(), level: form.study.level };
     if (form.study.exam.trim()) payload.study.exam = form.study.exam.trim();
   }
-  if (form.coverImage) payload.coverImage = { url: form.coverImage.url, publicId: form.coverImage.publicId };
+  // Always sent, so removing every photo while editing clears them on the server too.
+  payload.images = form.images.map(({ url, publicId }) => ({ url, publicId }));
   return payload;
 }
 
@@ -368,88 +374,6 @@ function StepWhen({ form, set, errors, center }) {
   );
 }
 
-function CoverUpload({ value, onChange, category }) {
-  const inputRef = useRef(null);
-  const [uploading, setUploading] = useState(false);
-  const [dragging, setDragging] = useState(false);
-
-  const onFile = async (file) => {
-    if (!file) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return toast.error("Please choose a JPG, PNG or WebP image.");
-    if (file.size > 5 * 1024 * 1024) return toast.error("That image is over 5 MB. Try a smaller one.");
-    setUploading(true);
-    try {
-      const image = await uploadsApi.image(file);
-      onChange({ url: image.url, publicId: image.publicId });
-    } catch (err) {
-      toast.error(getErrorMessage(err));
-    } finally {
-      setUploading(false);
-      if (inputRef.current) inputRef.current.value = "";
-    }
-  };
-
-  const dropHandlers = {
-    onDragOver: (e) => {
-      e.preventDefault();
-      setDragging(true);
-    },
-    onDragLeave: () => setDragging(false),
-    onDrop: (e) => {
-      e.preventDefault();
-      setDragging(false);
-      onFile(e.dataTransfer.files?.[0]);
-    },
-  };
-
-  return (
-    <div>
-      {value ? (
-        <MissionCover category={category ?? "volunteer"} imageUrl={value.url} className="aspect-[16/7] rounded-2xl border">
-          <div className="absolute right-3 bottom-3 flex gap-2">
-            <Button type="button" size="sm" variant="outline" className="bg-background/90 backdrop-blur" onClick={() => inputRef.current?.click()} disabled={uploading}>
-              <ImagePlus /> Change
-            </Button>
-            <Button type="button" size="sm" variant="outline" className="bg-background/90 backdrop-blur" onClick={() => onChange(null)} disabled={uploading}>
-              <Trash2 /> Remove
-            </Button>
-          </div>
-          {uploading && <UploadingOverlay />}
-        </MissionCover>
-      ) : (
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          disabled={uploading}
-          {...dropHandlers}
-          className={cn(
-            "relative flex w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-6 py-9 text-center transition-colors",
-            dragging ? "border-primary bg-primary-soft/60" : "border-input hover:border-primary/50 hover:bg-muted/40"
-          )}
-        >
-          <span className="flex size-11 items-center justify-center rounded-full bg-primary-soft text-primary">
-            <ImageUp className="size-5" />
-          </span>
-          <span className="font-semibold">
-            <span className="text-primary">Upload a photo</span> or drag it here
-          </span>
-          <span className="text-xs text-muted-foreground">JPG, PNG or WebP, up to 5 MB</span>
-          {uploading && <UploadingOverlay />}
-        </button>
-      )}
-      <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} aria-label="Cover photo" />
-    </div>
-  );
-}
-
-function UploadingOverlay() {
-  return (
-    <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-background/70 backdrop-blur-sm" role="status" aria-label="Uploading">
-      <Loader2 className="size-7 animate-spin text-primary" />
-    </div>
-  );
-}
-
 function StepDetails({ form, set, errors }) {
   const setStudy = (patch) => set({ study: { ...form.study, ...patch } });
   return (
@@ -503,8 +427,8 @@ function StepDetails({ form, set, errors }) {
         </Field>
       </FormSection>
 
-      <FormSection icon={ImagePlus} title="Cover photo" description="Optional. Without one, the category illustration is used.">
-        <CoverUpload value={form.coverImage} onChange={(coverImage) => set({ coverImage })} category={form.category} />
+      <FormSection icon={ImagePlus} title="Photos" description={`Optional. Add up to ${MAX_PHOTOS} at once. Without any, the category illustration is used.`}>
+        <PhotoUploader value={form.images} onChange={(images) => set({ images })} />
       </FormSection>
 
       <Toggle
@@ -540,7 +464,7 @@ function StepReview({ form, goTo }) {
   const start = startsAtOf(form);
   const extras = [
     form.urgent && "Marked urgent",
-    form.coverImage && "Cover photo added",
+    form.images.length > 0 && `${form.images.length} photo${form.images.length > 1 ? "s" : ""} added`,
     form.category === "study" && form.study.subject && `${form.study.subject} · ${form.study.level}`,
   ].filter(Boolean);
 
@@ -548,7 +472,7 @@ function StepReview({ form, goTo }) {
     <div className="space-y-5">
       <div className="overflow-hidden rounded-3xl border bg-card">
         {/* On wide screens the live preview beside the form already shows the cover. */}
-        <MissionCover category={form.category} imageUrl={form.coverImage?.url} className="aspect-[16/7] rounded-none xl:hidden">
+        <MissionCover category={form.category} imageUrl={form.images[0]?.url} className="aspect-[16/7] rounded-none xl:hidden">
           <div className="absolute top-3 left-3 flex gap-1.5">
             <CategoryBadge category={form.category} className="bg-white/90 backdrop-blur dark:bg-background/80" />
             {form.urgent && (
@@ -631,7 +555,7 @@ function LivePreview({ form, stepId }) {
         <Eye className="size-3.5" /> Live preview
       </p>
       <div className="overflow-hidden rounded-3xl border bg-card shadow-card">
-        <MissionCover category={form.category ?? "volunteer"} imageUrl={form.coverImage?.url} className={cn("aspect-[4/3] rounded-none", !form.category && "grayscale")}>
+        <MissionCover category={form.category ?? "volunteer"} imageUrl={form.images[0]?.url} className={cn("aspect-[4/3] rounded-none", !form.category && "grayscale")}>
           <div className="absolute top-3 left-3 flex gap-1.5">
             {form.category && <CategoryBadge category={form.category} className="bg-white/90 backdrop-blur dark:bg-background/80" />}
             {form.urgent && (
@@ -715,7 +639,12 @@ function Stepper({ step, onGo }) {
 function loadDraft() {
   try {
     const raw = sessionStorage.getItem(DRAFT_KEY);
-    return raw ? { ...emptyForm(), ...JSON.parse(raw) } : null;
+    if (!raw) return null;
+    const draft = { ...emptyForm(), ...JSON.parse(raw) };
+    // Blob URLs (mock mode) don't survive a reload.
+    draft.images = imagesOf(draft).filter((img) => !img.url.startsWith("blob:"));
+    delete draft.coverImage;
+    return draft;
   } catch {
     return null;
   }

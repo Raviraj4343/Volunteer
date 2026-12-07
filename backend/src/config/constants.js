@@ -11,6 +11,9 @@ export const MISSION_STATUSES = ["upcoming", "ongoing", "completed", "cancelled"
 export const DATE_FILTERS = ["any", "today", "week", "weekend"];
 export const DISTANCE_FILTERS_KM = ["2", "5", "10", "25", "any"];
 
+/** Photos per mission (the first is the cover). */
+export const MAX_MISSION_IMAGES = 6;
+
 export const STUDY_LEVELS = ["Beginner", "Intermediate", "Advanced"];
 export const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 export const TIME_SLOTS = ["morning", "afternoon", "evening", "night"];

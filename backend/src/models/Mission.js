@@ -13,6 +13,7 @@ import {
   MISSION_CATEGORIES,
   MISSION_STATUSES,
   STUDY_LEVELS,
+  MAX_MISSION_IMAGES,
 } from "../config/constants.js";
 
 const { Schema } = mongoose;
@@ -157,6 +158,20 @@ const missionSchema = new Schema(
       level: { type: String, enum: STUDY_LEVELS },
     },
 
+    // Photos the host uploaded (Cloudinary). The first one is the cover.
+    images: {
+      type: [
+        {
+          _id: false,
+          url: { type: String, trim: true, required: true },
+          publicId: { type: String, trim: true, required: true },
+        },
+      ],
+      default: [],
+      validate: [(list) => list.length <= MAX_MISSION_IMAGES, `Up to ${MAX_MISSION_IMAGES} photos.`],
+    },
+
+    // Always images[0] (kept in sync by the service). Older missions only have this field.
     coverImage: {
       url: { type: String, trim: true },
       publicId: { type: String, trim: true },

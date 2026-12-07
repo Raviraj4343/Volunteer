@@ -166,16 +166,23 @@ export async function getMissionById(id, viewer, origin) {
   return dto;
 }
 
-/** A cover image must be one this user uploaded (so nobody can point at, or later delete, someone else's). */
-function assertOwnCover(coverImage, userId) {
-  if (coverImage && !isOwnUpload(coverImage, userId)) {
-    throw ApiError.badRequest("Please upload the cover image again.");
+/** Every photo must be one this user uploaded (so nobody can point at, or later delete, someone else's). */
+function assertOwnImages(images = [], userId) {
+  if (images.some((image) => !isOwnUpload(image, userId))) {
+    throw ApiError.badRequest("Please upload the photos again.");
   }
+  const ids = images.map((image) => image.publicId);
+  if (new Set(ids).size !== ids.length) throw ApiError.badRequest("The same photo was added twice.");
 }
+
+/** All photos a mission holds, including the legacy coverImage of older missions. */
+const publicIdsOf = (mission) =>
+  new Set([...(mission.images ?? []).map((i) => i.publicId), mission.coverImage?.publicId].filter(Boolean));
 
 export async function createMission(data, host) {
   const { location, ...fields } = data;
-  assertOwnCover(fields.coverImage, host._id);
+  assertOwnImages(fields.images, host._id);
+  fields.coverImage = fields.images?.[0]; // the first photo is the cover
 
   // The host is the first member. host/members come from the server, never from the body.
   const mission = await Mission.create({
@@ -227,8 +234,14 @@ export async function updateMission(id, updates, user) {
   }
 
   const { location, ...fields } = updates;
-  const oldCover = mission.coverImage?.publicId;
-  if (fields.coverImage) assertOwnCover(fields.coverImage, mission.host);
+  const oldImageIds = publicIdsOf(mission);
+  if (fields.images) {
+    // Photos the mission already has are fine; new ones must be the host's own uploads.
+    assertOwnImages(fields.images.filter((image) => !oldImageIds.has(image.publicId)), mission.host);
+    const ids = fields.images.map((image) => image.publicId);
+    if (new Set(ids).size !== ids.length) throw ApiError.badRequest("The same photo was added twice.");
+    fields.coverImage = fields.images[0] ?? undefined;
+  }
   mission.set(fields);
   if (location) {
     mission.set("location", {
@@ -239,7 +252,11 @@ export async function updateMission(id, updates, user) {
     });
   }
   await mission.save(); // save() runs the schema validators
-  if (fields.coverImage && oldCover && oldCover !== fields.coverImage.publicId) await deleteImage(oldCover);
+  if (fields.images) {
+    // Delete photos the host removed (after saving, so a failed save loses nothing).
+    const kept = publicIdsOf(mission);
+    await Promise.all([...oldImageIds].filter((id) => !kept.has(id)).map(deleteImage));
+  }
 
   const others = otherMembers(mission, user._id);
   if (others.length) {

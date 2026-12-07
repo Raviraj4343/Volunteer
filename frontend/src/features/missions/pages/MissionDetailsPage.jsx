@@ -40,7 +40,7 @@ import { useUserLocation } from "@/hooks/useUserLocation";
 import { formatDuration, formatMissionDate } from "@/lib/format";
 import { formatDistance } from "@/lib/geo";
 import { useJoinMission, useLeaveMission, useMission } from "../hooks/useMissions";
-import { MissionCover } from "../components/MissionCover";
+import { MissionGallery } from "../components/MissionGallery";
 import { MissionsMap } from "../components/MissionsMap";
 import { CancelMissionDialog, CheckInButton, RateCrewDialog, hasRated, missionPhase } from "../components/MissionActions";
 import { useMe } from "@/features/profile/hooks/useProfile";
@@ -308,13 +308,13 @@ export function MissionDetailsPage() {
       {topBar}
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10">
-        <MissionCover category={mission.category} imageUrl={mission.coverImage?.url} className="aspect-[16/9] rounded-3xl sm:aspect-[21/8]">
+        <MissionGallery mission={mission} className="aspect-[16/9] rounded-3xl sm:aspect-[21/8]">
           {mission.urgent && (
-            <span className="absolute top-4 left-4 inline-flex items-center gap-1 rounded-full bg-destructive px-3 py-1.5 text-sm font-semibold text-white">
+            <span className="pointer-events-none absolute top-4 left-4 inline-flex items-center gap-1 rounded-full bg-destructive px-3 py-1.5 text-sm font-semibold text-white">
               <Siren className="size-4" /> Urgent help needed
             </span>
           )}
-        </MissionCover>
+        </MissionGallery>
 
         <div className="lg:grid lg:grid-cols-[1fr_360px] lg:gap-12">
           <article>
@@ -348,7 +348,7 @@ export function MissionDetailsPage() {
               <InfoRow
                 icon={MapPin}
                 title={location.name}
-                subtitle={`${location.area}, ${location.city}${mission.distanceKm != null ? ` · ${formatDistance(mission.distanceKm)}` : ""}`}
+                subtitle={`${[location.area, location.city].filter(Boolean).join(", ")}${mission.distanceKm != null ? ` · ${formatDistance(mission.distanceKm)}` : ""}`}
               />
               <InfoRow
                 icon={Users}
@@ -442,7 +442,7 @@ export function MissionDetailsPage() {
                 className="h-56 rounded-3xl border"
               />
               <div className="mt-3 flex items-center justify-between gap-3">
-                <p className="text-sm text-muted-foreground">{location.name}, {location.city}</p>
+                <p className="text-sm text-muted-foreground">{[location.name, location.city].filter(Boolean).join(", ")}</p>
                 <Button asChild variant="outline" size="sm">
                   <a href={directionsUrl} target="_blank" rel="noreferrer">
                     <Navigation /> Directions

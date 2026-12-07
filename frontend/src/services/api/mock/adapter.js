@@ -318,7 +318,8 @@ const routes = [
         tags: body.tags || [],
         urgent: Boolean(body.urgent),
         study: body.study,
-        coverImage: body.coverImage,
+        images: body.images || [],
+        coverImage: body.images?.[0],
         status: "upcoming",
         checkIns: [],
         createdAt: nowIso(),
@@ -344,6 +345,7 @@ const routes = [
         throw new ApiError(409, `${mission.memberIds.length} people already joined. Spots can't go below that.`);
       }
       Object.assign(mission, body);
+      if (body.images) mission.coverImage = body.images[0];
       systemMessage(mission.id, "The host updated the mission details.");
       persist();
       return serializeMission(mission, { me });

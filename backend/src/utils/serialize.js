@@ -50,6 +50,14 @@ export function toMissionDTO(
   const populated = members.filter((m) => m && m.name !== undefined);
   const preview = previewUsers ?? populated.slice(0, 4);
 
+  // Older missions only have coverImage; newer ones keep every photo in images (first = cover).
+  const photo = (i) => ({ url: i.url, publicId: i.publicId });
+  const images = mission.images?.length
+    ? mission.images.map(photo)
+    : mission.coverImage?.url
+      ? [photo(mission.coverImage)]
+      : [];
+
   const { lat = null, lng = null } = fromPoint(mission.location?.point) ?? {};
 
   const dto = {
@@ -71,7 +79,8 @@ export function toMissionDTO(
     tags: mission.tags ?? [],
     urgent: Boolean(mission.urgent),
     study: mission.study?.subject ? mission.study : undefined,
-    coverImage: mission.coverImage?.url ? mission.coverImage : undefined,
+    images,
+    coverImage: images[0],
     status: mission.status,
     cancelledReason: mission.cancelledReason ?? null,
     createdAt: mission.createdAt,

@@ -53,7 +53,7 @@ export function MissionCard({ mission }) {
         </h3>
         <p className="mt-1 flex items-center gap-1 truncate text-sm text-muted-foreground">
           <MapPin className="size-3.5 shrink-0" />
-          <span className="truncate">{mission.location.area}, {mission.location.city}</span>
+          <span className="truncate">{[mission.location.area, mission.location.city].filter(Boolean).join(", ")}</span>
           {mission.distanceKm != null && <span className="shrink-0">· {formatDistance(mission.distanceKm)}</span>}
         </p>
         <div className="mt-3 flex items-center justify-between">

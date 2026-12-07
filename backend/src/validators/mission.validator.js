@@ -8,7 +8,7 @@
  *   frontend/src/config/site.js        (DISTANCE_OPTIONS, DATE_OPTIONS)
  */
 import { z } from "zod";
-import { MISSION_CATEGORIES, DATE_FILTERS, DISTANCE_FILTERS_KM, STUDY_LEVELS } from "../config/constants.js";
+import { MISSION_CATEGORIES, DATE_FILTERS, DISTANCE_FILTERS_KM, STUDY_LEVELS, MAX_MISSION_IMAGES } from "../config/constants.js";
 import { idParams, paginationQuery } from "./common.validator.js";
 
 const lat = z.coerce.number().min(-90).max(90);
@@ -72,7 +72,11 @@ export const createMissionBody = z
         level: z.enum(STUDY_LEVELS),
       })
       .optional(),
-    coverImage: z.object({ url: z.url(), publicId: shortText(200) }).optional(),
+    // Upload each photo first (POST /uploads/image), then send them here. The first is the cover.
+    images: z
+      .array(z.object({ url: z.url(), publicId: shortText(200) }))
+      .max(MAX_MISSION_IMAGES, `Add up to ${MAX_MISSION_IMAGES} photos.`)
+      .default([]),
   })
   .strict();
 
@@ -93,7 +97,7 @@ export const updateMissionBody = z
     tags: z.array(shortText(30)).max(8),
     urgent: z.boolean(),
     study: createMissionBody.shape.study,
-    coverImage: createMissionBody.shape.coverImage,
+    images: createMissionBody.shape.images.unwrap(), // [] removes every photo
   })
   .partial()
   .strict()
