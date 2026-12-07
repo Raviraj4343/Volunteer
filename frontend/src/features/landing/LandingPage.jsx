@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { ArrowRight, MapPin, MessageCircle, ShieldCheck, Star, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/common/Logo";
+import { ThemeMenuButton } from "@/components/common/ThemeToggle";
 import { CategoryBadge } from "@/components/common/CategoryBadge";
 import { AvatarStack } from "@/components/common/UserAvatar";
 import { CATEGORY_LIST } from "@/config/categories";
@@ -41,7 +42,7 @@ function PreviewCard({ mission, className }) {
   return (
     <div className={`w-64 rounded-3xl bg-background p-2.5 shadow-float ${className}`}>
       <MissionCover category={mission.category} className="h-28">
-        <CategoryBadge category={mission.category} className="absolute top-2.5 left-2.5 bg-white/90" />
+        <CategoryBadge category={mission.category} className="absolute top-2.5 left-2.5 bg-white/90 dark:bg-background/85" />
       </MissionCover>
       <div className="px-1.5 pt-3 pb-1.5">
         <p className="text-xs font-semibold text-primary">{mission.meta}</p>
@@ -61,6 +62,7 @@ export function LandingPage() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
         <Logo />
         <nav className="flex items-center gap-1 sm:gap-2">
+          <ThemeMenuButton />
           <Button asChild variant="ghost">
             <Link to="/sign-in">Sign in</Link>
           </Button>
@@ -158,10 +160,10 @@ export function LandingPage() {
 
       {/* Trust */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="grid gap-8 rounded-[2rem] bg-foreground p-8 text-background sm:p-12 md:grid-cols-2 md:items-center">
+        <div className="grid gap-8 rounded-[2rem] bg-foreground p-8 text-background sm:p-12 md:grid-cols-2 md:items-center dark:border dark:bg-card dark:text-foreground">
           <div>
             <h2 className="text-3xl font-bold">Safety is built in</h2>
-            <p className="mt-3 text-background/70">
+            <p className="mt-3 text-background/70 dark:text-muted-foreground">
               Reliability ratings show who shows up. Report or block anyone in two taps. Every report is reviewed by a
               real person within 24 hours.
             </p>
@@ -173,7 +175,7 @@ export function LandingPage() {
               [MessageCircle, "Chats stay inside the app — no need to share your number"],
             ].map(([Icon, text]) => (
               <li key={text} className="flex items-center gap-3 font-medium">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-background/10">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-background/10 dark:bg-primary-soft dark:text-primary">
                   <Icon className="size-5" />
                 </span>
                 {text}

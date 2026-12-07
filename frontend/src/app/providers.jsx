@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { ClerkProvider } from "@clerk/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 import { ApiAuthBridge } from "@/features/auth/ApiAuthBridge";
-import { clerkAppearance } from "@/features/auth/clerkAppearance";
+import { getClerkAppearance } from "@/features/auth/clerkAppearance";
+import { useTheme } from "@/lib/theme";
 
 function createQueryClient() {
   return new QueryClient({
@@ -21,6 +22,8 @@ function createQueryClient() {
 export function AppProviders({ clerkKey, children }) {
   const navigate = useNavigate();
   const [queryClient] = useState(createQueryClient);
+  const { resolvedTheme } = useTheme();
+  const appearance = useMemo(() => getClerkAppearance(resolvedTheme), [resolvedTheme]);
 
   return (
     <ClerkProvider
@@ -32,7 +35,7 @@ export function AppProviders({ clerkKey, children }) {
       signInFallbackRedirectUrl="/home"
       signUpFallbackRedirectUrl="/home"
       afterSignOutUrl="/"
-      appearance={clerkAppearance}
+      appearance={appearance}
     >
       <QueryClientProvider client={queryClient}>
         <ApiAuthBridge />

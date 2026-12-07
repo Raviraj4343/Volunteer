@@ -1,23 +1,57 @@
-// Makes Clerk's prebuilt components match the Volunteer design system.
-export const clerkAppearance = {
-  variables: {
+// Makes Clerk's prebuilt components (sign-in, sign-up, the user menu) match the
+// Volunteer design system in both themes. Clerk needs real colour values (it builds
+// its own shades from them), so the palette mirrors the tokens in src/index.css.
+const PALETTES = {
+  light: {
     colorPrimary: "#0d7a63",
-    colorText: "#16181a",
-    colorTextSecondary: "#6b7069",
+    colorPrimaryForeground: "#ffffff",
+    colorForeground: "#16181a",
+    colorMutedForeground: "#6b7069",
+    colorMuted: "#f4f5f3",
     colorBackground: "#ffffff",
-    colorInputBackground: "#ffffff",
+    colorInput: "#ffffff",
+    colorInputForeground: "#16181a",
+    colorNeutral: "#16181a",
+    colorBorder: "#dfe2dd",
     colorDanger: "#dc3d43",
-    fontFamily: '"Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif',
-    borderRadius: "0.75rem",
+    colorSuccess: "#1f9d55",
+    colorWarning: "#d98b06",
   },
-  elements: {
-    card: "shadow-none border-0",
-    rootBox: "w-full",
-    cardBox: "w-full shadow-none sm:shadow-[0_8px_30px_rgb(16_24_20/0.08)] sm:border sm:border-[#e6e8e4] rounded-3xl",
-    formButtonPrimary: "rounded-full h-11 text-[15px] font-semibold normal-case shadow-none",
-    socialButtonsBlockButton: "rounded-full h-11 border-[#dfe2dd]",
-    formFieldInput: "rounded-xl h-11",
-    footerActionLink: "font-semibold",
-    userButtonAvatarBox: "size-9",
+  dark: {
+    colorPrimary: "#34b892",
+    colorPrimaryForeground: "#04140f",
+    colorForeground: "#eceeec",
+    colorMutedForeground: "#9aa39e",
+    colorMuted: "#1b201e",
+    colorBackground: "#151917",
+    colorInput: "#1b201e",
+    colorInputForeground: "#eceeec",
+    colorNeutral: "#eceeec",
+    colorBorder: "#323936",
+    colorDanger: "#ef5a5f",
+    colorSuccess: "#3cc477",
+    colorWarning: "#e9a23b",
+    colorShadow: "#000000",
   },
 };
+
+/** resolvedTheme: "light" | "dark" (from useTheme()). */
+export function getClerkAppearance(resolvedTheme = "light") {
+  return {
+    variables: {
+      ...PALETTES[resolvedTheme === "dark" ? "dark" : "light"],
+      fontFamily: '"Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif',
+      borderRadius: "0.75rem",
+    },
+    elements: {
+      card: "shadow-none border-0",
+      rootBox: "w-full",
+      cardBox: "w-full shadow-none sm:shadow-float sm:border sm:border-border rounded-3xl",
+      formButtonPrimary: "rounded-full h-11 text-[15px] font-semibold normal-case shadow-none",
+      socialButtonsBlockButton: "rounded-full h-11 border-input",
+      formFieldInput: "rounded-xl h-11",
+      footerActionLink: "font-semibold",
+      userButtonAvatarBox: "size-9",
+    },
+  };
+}

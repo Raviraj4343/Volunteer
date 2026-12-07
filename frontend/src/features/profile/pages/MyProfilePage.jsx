@@ -5,6 +5,7 @@ import { CalendarPlus, ChevronRight, LogOut, Pencil, Settings, Star } from "luci
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/common/ErrorState";
+import { ThemeSegmented } from "@/components/common/ThemeToggle";
 import { CATEGORIES } from "@/config/categories";
 import { formatMissionDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -190,6 +191,11 @@ export function MyProfilePage() {
 
       <ProfileSection title="What people said">
         <RatingsList userId={me.id} />
+      </ProfileSection>
+
+      {/* On desktop the switch lives in the sidebar; on phones it lives here. */}
+      <ProfileSection title="Appearance" className="lg:hidden">
+        <ThemeSegmented className="max-w-sm" />
       </ProfileSection>
 
       <div className="mt-12 flex justify-center">

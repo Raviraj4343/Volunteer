@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
 import { LogoMark } from "@/components/common/Logo";
+import { ThemeMenuButton } from "@/components/common/ThemeToggle";
 import { getCurrentPosition, useUserLocation } from "@/hooks/useUserLocation";
 import { useUpdateMe } from "@/features/profile/hooks/useProfile";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
@@ -48,6 +49,7 @@ function MobileHeader() {
             <GraduationCap className="size-5" />
           </Link>
         </Button>
+        <ThemeMenuButton />
         <UserButton />
       </div>
     </header>

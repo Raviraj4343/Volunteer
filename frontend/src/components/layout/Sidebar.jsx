@@ -3,6 +3,7 @@ import { UserButton, useUser } from "@clerk/react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/common/Logo";
+import { ThemeSegmented } from "@/components/common/ThemeToggle";
 import { cn } from "@/lib/utils";
 import { useUnreadCount } from "@/features/notifications/useNotifications";
 import { NAV_ITEMS } from "./navItems";
@@ -49,6 +50,8 @@ export function Sidebar() {
           ))}
         </ul>
       </nav>
+
+      <ThemeSegmented className="mb-3" />
 
       <div className="flex items-center gap-3 rounded-2xl border p-3">
         <UserButton />

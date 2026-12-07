@@ -3,6 +3,10 @@
 @import "@fontsource-variable/plus-jakarta-sans";
 @import "leaflet/dist/leaflet.css";
 
+/* Dark mode is class-based (<html class="dark">), set by src/lib/theme.js and the
+   inline script in index.html (which runs before paint, so there is no flash). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* ------------------------------------------------------------------
    Volunteer design tokens
    One brand colour (teal-green), a warm neutral scale, and one colour
@@ -47,6 +51,63 @@
   --cat-event-soft: #fdf1e2;
   --cat-help: #db2f5c;
   --cat-help-soft: #fdebf0;
+
+  /* Base the category illustration covers are tinted from */
+  --cover-base: #ffffff;
+
+  /* Elevation */
+  --elev-card: 0 1px 2px rgb(16 24 20 / 0.04), 0 4px 16px rgb(16 24 20 / 0.05);
+  --elev-float: 0 8px 30px rgb(16 24 20 / 0.12);
+
+  color-scheme: light;
+}
+
+/* Dark: a warm green-tinted charcoal (not pure black), so the teal brand feels at home.
+   Surfaces get lighter as they rise (background → card → popover) instead of relying on
+   shadows, and accent colours are lifted so text stays readable (WCAG AA on --card). */
+.dark {
+  --background: #0e1110;
+  --foreground: #eceeec;
+
+  --card: #151917;
+  --card-foreground: #eceeec;
+  --popover: #1a1f1d;
+  --popover-foreground: #eceeec;
+
+  --primary: #34b892;
+  --primary-foreground: #04140f;
+  --primary-soft: #132c25;
+
+  --secondary: #1b201e;
+  --secondary-foreground: #eceeec;
+  --muted: #1b201e;
+  --muted-foreground: #9aa39e;
+  --accent: #222826;
+  --accent-foreground: #eceeec;
+
+  --destructive: #ef5a5f;
+  --success: #3cc477;
+  --warning: #e9a23b;
+
+  --border: #262c29;
+  --input: #323936;
+  --ring: #34b892;
+
+  --cat-study: #9b96ff;
+  --cat-study-soft: #211f45;
+  --cat-volunteer: #56c878;
+  --cat-volunteer-soft: #14301e;
+  --cat-event: #f2a650;
+  --cat-event-soft: #33250f;
+  --cat-help: #ff7399;
+  --cat-help-soft: #3a1924;
+
+  --cover-base: #151917;
+
+  --elev-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
+  --elev-float: 0 10px 34px rgb(0 0 0 / 0.5);
+
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -89,8 +150,8 @@
   --color-cat-help: var(--cat-help);
   --color-cat-help-soft: var(--cat-help-soft);
 
-  --shadow-card: 0 1px 2px rgb(16 24 20 / 0.04), 0 4px 16px rgb(16 24 20 / 0.05);
-  --shadow-float: 0 8px 30px rgb(16 24 20 / 0.12);
+  --shadow-card: var(--elev-card);
+  --shadow-float: var(--elev-float);
 }
 
 @layer base {
@@ -99,6 +160,14 @@
   }
   html {
     -webkit-tap-highlight-color: transparent;
+  }
+  /* Added for one frame while the theme switches, so every colour changes at once
+     instead of each element fading at its own transition speed. The theme toggle's own
+     animations (sliding thumb, sun/moon) opt out with data-theme-motion. */
+  html.theme-switching *:not([data-theme-motion]),
+  html.theme-switching *::before,
+  html.theme-switching *::after {
+    transition: none !important;
   }
   body {
     @apply bg-background text-foreground antialiased;
@@ -130,6 +199,8 @@
   border: 0;
 }
 .leaflet-popup-content-wrapper {
+  background: var(--popover);
+  color: var(--popover-foreground);
   border-radius: var(--radius);
   box-shadow: var(--shadow-float);
   padding: 0;
@@ -139,5 +210,31 @@
   width: 240px !important;
 }
 .leaflet-popup-tip {
+  background: var(--popover);
   box-shadow: none;
+}
+
+/* Leaflet in dark mode: OSM only serves light tiles, so they're inverted and the hue
+   rotated back (water stays blue, parks stay green), then toned down to sit on --background.
+   Only the tile layer is filtered: pins, popups and controls keep their real colours. */
+.dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.6);
+}
+.dark .leaflet-bar a {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border-color: var(--border);
+}
+.dark .leaflet-bar a:hover {
+  background: var(--accent);
+}
+.dark .leaflet-bar {
+  border-color: var(--border);
+}
+.dark .leaflet-control-attribution {
+  background: rgb(14 17 16 / 0.75);
+  color: var(--muted-foreground);
+}
+.dark .leaflet-control-attribution a {
+  color: var(--primary);
 }

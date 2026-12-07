@@ -85,4 +85,5 @@ src/
 - **Server state** lives in TanStack Query hooks inside each feature (`features/*/hooks`). Mutations invalidate or patch the cache; chat uses optimistic "sending…" messages.
 - **Your own user id:** to check whether something is yours, compare with `useMe().data.id` (our database id), **not** the Clerk user id.
 - **Forms** check the same rules as the backend's Zod validators, and server `422` field errors are mapped back onto the matching inputs.
+- **Light / dark mode:** colours are CSS variables in `src/index.css` (`:root` for light, `.dark` for dark), so components use tokens like `bg-card` and `text-muted-foreground` and switch automatically. Don't hard-code colours; for a one-off dark tweak use the `dark:` variant. The choice (Light, Dark or System) is kept by `src/lib/theme.js` (`useTheme()`), and a small script in `index.html` applies it before the first paint so there's no flash. Clerk's colours live in `features/auth/clerkAppearance.js`.
 - **Accessibility:** every control has a label, toggles use proper roles (`radio`, `switch`, `tab`), and errors are announced with `role="alert"`.

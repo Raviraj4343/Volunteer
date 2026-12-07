@@ -32,7 +32,7 @@ export function MissionCard({ mission }) {
     >
       <MissionCover category={mission.category} imageUrl={mission.coverImage?.url} className="aspect-[16/9] transition-transform duration-300 group-hover:scale-[1.01]">
         <div className="absolute top-3 left-3 flex gap-1.5">
-          <CategoryBadge category={mission.category} className="bg-white/90 backdrop-blur" />
+          <CategoryBadge category={mission.category} className="bg-white/90 backdrop-blur dark:bg-background/80" />
           {mission.urgent && (
             <span className="inline-flex items-center gap-1 rounded-full bg-destructive px-2.5 py-1 text-xs font-semibold text-white">
               <Siren className="size-3.5" /> Urgent
