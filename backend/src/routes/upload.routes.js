@@ -14,8 +14,7 @@ const router = Router();
 
 router.use(requireUser);
 
-// TODO:
-//   POST /image   → writeLimiter, parseImage, uploads.uploadImage
-// HINT: Test in Postman with Body → form-data → key "image" (type: File).
+// Test in Postman: Body → form-data → key "image" (type: File).
+router.post("/image", writeLimiter, parseImage, uploads.uploadImage);
 
 export default router;

@@ -227,22 +227,22 @@ Do these in any order:
 - [ ] ✅ Frontend works against the real API
 
 ### Step 5 — Chat
-- [ ] validators/chat.validator.js
-- [ ] services/chat.service.js
-- [ ] controllers/chat.controller.js
-- [ ] routes/chat.routes.js
-- [ ] sockets/index.js
-- [ ] sockets/chat.socket.js
+- [x] validators/chat.validator.js
+- [x] services/chat.service.js
+- [x] controllers/chat.controller.js
+- [x] routes/chat.routes.js
+- [x] sockets/index.js
+- [x] sockets/chat.socket.js
 - [ ] ✅ Two clients chat live; non-members blocked
 
 ### Step 6 — The rest
-- [ ] Notifications
-- [ ] Report + block
-- [ ] Profile + impact stats
-- [ ] Check-in
-- [ ] Ratings + reliability
-- [ ] Study matching
-- [ ] Uploads (Cloudinary)
-- [ ] Admin moderation
-- [ ] Badges + auto-complete missions
+- [x] Notifications
+- [x] Report + block
+- [x] Profile + impact stats
+- [x] Check-in
+- [x] Ratings + reliability
+- [x] Study matching
+- [x] Uploads (Cloudinary)
+- [x] Admin moderation
+- [x] Badges + auto-complete missions
 - [ ] ✅ Production checklist done

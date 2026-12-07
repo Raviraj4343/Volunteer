@@ -14,6 +14,7 @@ import { Server } from "socket.io";
 import { verifyToken } from "@clerk/express";
 import { env } from "../config/env.js";
 import { User } from "../models/User.js";
+import { findOrCreateFromClerk } from "../services/user.service.js";
 import { registerChatHandlers } from "./chat.socket.js";
 
 let io = null;
@@ -23,31 +24,45 @@ export function getIO() {
   return io;
 }
 
-/** Socket.io middleware: runs once per connection, BEFORE "connection". */
-async function authenticateSocket(socket, next) {
-  // TODO:
-  //   1. const token = socket.handshake.auth?.token
-  //      (frontend connects with: io(URL, { auth: async (cb) => cb({ token: await getToken() }) }))
-  //   2. no token → next(new Error("unauthorized"))
-  //   3. const payload = await verifyToken(token, { secretKey: env.CLERK_SECRET_KEY })
-  //   4. const user = await User.findOne({ clerkId: payload.sub })  → banned/missing → next(new Error("unauthorized"))
-  //   5. socket.data.user = { _id, name, avatarUrl }; next()
-  //   6. wrap in try/catch → next(new Error("unauthorized"))
-  // HINT: Express middleware does NOT run for sockets — this is the socket equivalent of requireUser.
-  //       Search: "socket.io middleware io.use", "clerk verifyToken".
+/**
+ * Socket.io middleware: runs once per connection, BEFORE "connection".
+ * Express middleware (requireUser) does NOT run for sockets, so this is its socket twin.
+ * The frontend connects with: io(URL, { auth: async (cb) => cb({ token: await getToken() }) })
+ */
+export async function authenticateSocket(socket, next) {
+  try {
+    const token = socket.handshake.auth?.token;
+    if (!token) return next(new Error("unauthorized"));
+
+    // Checks the signature and expiry of the Clerk session token. payload.sub = Clerk user id.
+    const payload = await verifyToken(token, { secretKey: env.CLERK_SECRET_KEY });
+
+    let user = await User.findOne({ clerkId: payload.sub });
+    if (!user) user = await findOrCreateFromClerk(payload.sub);
+    if (!user || user.deletedAt || user.isBanned) return next(new Error("unauthorized"));
+
+    socket.data.user = { _id: user._id, name: user.name, avatarUrl: user.avatarUrl, role: user.role };
+    next();
+  } catch {
+    next(new Error("unauthorized"));
+  }
+}
+
+/** Handlers for one connected (already authenticated) socket. */
+export function onConnection(socket) {
+  // Personal room: notifications reach every tab this user has open.
+  socket.join(`user:${socket.data.user._id}`);
+  registerChatHandlers(io, socket);
 }
 
 export function initSocket(httpServer) {
-  // TODO:
-  //   1. io = new Server(httpServer, { cors: { origin: env.CLIENT_URLS, credentials: true } })
-  //   2. io.use(authenticateSocket)
-  //   3. io.on("connection", (socket) => {
-  //        socket.join(`user:${socket.data.user._id}`)    ← personal room
-  //        registerChatHandlers(io, socket)
-  //        socket.on("disconnect", (reason) => …log…)
-  //      })
-  //   4. return io
-  // HINT: Search "socket.io rooms", "socket.io cors".
-  //       Scaling to many servers later? Search "socket.io redis adapter".
+  io = new Server(httpServer, { cors: { origin: env.CLIENT_URLS, credentials: true } });
+  io.use(authenticateSocket);
+  io.on("connection", onConnection);
   return io;
+}
+
+/** Lets tests (or a second server) plug in their own io instance. */
+export function setIO(instance) {
+  io = instance;
 }

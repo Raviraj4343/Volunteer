@@ -46,9 +46,7 @@ router.delete("/:id", validate({ ...params, body: cancelMissionBody }), missions
 router.post("/:id/join", validate(params), missions.joinMission);
 router.post("/:id/leave", validate(params), missions.leaveMission);
 
-// TODO (Step 6): add these once their services are written. Registering a route
-// whose controller never responds makes the request hang.
-//   POST   /:id/check-in   → validate({ ...params, body: checkInBody }), missions.checkIn
-//   POST   /:id/ratings    → validate({ ...params, body: submitRatingsBody }), ratings.submitRatings
+router.post("/:id/check-in", validate({ ...params, body: checkInBody }), missions.checkIn);
+router.post("/:id/ratings", validate({ ...params, body: submitRatingsBody }), ratings.submitRatings);
 
 export default router;

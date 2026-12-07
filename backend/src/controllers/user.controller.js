@@ -17,30 +17,37 @@ export async function getMe(req, res) {
 
 // PATCH /api/users/me
 export async function updateMe(req, res) {
-  // TODO: userService.updateMe(req.user._id, req.validated.body) → sendSuccess(..., { message: "Profile updated" })
+  const me = await userService.updateMe(req.user._id, req.validated.body);
+  sendSuccess(res, me, { message: "Profile updated" });
 }
 
 // GET /api/users/me/stats
 export async function getMyStats(req, res) {
-  // TODO: userService.getImpactStats(req.user._id) → sendSuccess
+  sendSuccess(res, await userService.getImpactStats(req.user._id));
 }
 
 // GET /api/users/:id
 export async function getUser(req, res) {
-  // TODO: userService.getPublicProfile(req.validated.params.id, req.user._id) → sendSuccess
+  sendSuccess(res, await userService.getPublicProfile(req.validated.params.id, req.user._id));
 }
 
-// GET /api/users/:id/ratings
+// GET /api/users/:id/ratings?page=&limit=
 export async function getUserRatings(req, res) {
-  // TODO: ratingService.getRatingsForUser(id, getPagination(req.query)) → sendSuccess
+  const { items, meta } = await ratingService.getRatingsForUser(
+    req.validated.params.id,
+    getPagination(req.validated.query)
+  );
+  sendSuccess(res, items, { meta });
 }
 
 // POST /api/users/:id/block     (frontend: BlockUserDialog)
 export async function blockUser(req, res) {
-  // TODO: userService.blockUser(req.user._id, id) → sendSuccess(res, { ok: true }, { message: "User blocked" })
+  await userService.blockUser(req.user._id, req.validated.params.id);
+  sendSuccess(res, { ok: true }, { message: "User blocked" });
 }
 
 // DELETE /api/users/:id/block
 export async function unblockUser(req, res) {
-  // TODO: userService.unblockUser(req.user._id, id) → sendSuccess
+  await userService.unblockUser(req.user._id, req.validated.params.id);
+  sendSuccess(res, { ok: true }, { message: "User unblocked" });
 }

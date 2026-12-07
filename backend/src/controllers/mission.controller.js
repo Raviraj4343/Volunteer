@@ -73,13 +73,16 @@ export async function joinMission(req, res) {
 // POST /api/missions/:id/leave
 export async function leaveMission(req, res) {
   const mission = await missionService.leaveMission(req.validated.params.id, req.user);
+  // Kick this user's open tabs out of the chat room so they stop receiving its messages.
+  req.app.get("io")?.in(`user:${req.user._id}`).socketsLeave(`mission:${mission.id}`);
   broadcastMembers(req, mission);
   sendSuccess(res, mission, { message: "You've left the mission." });
 }
 
 // POST /api/missions/:id/check-in
 export async function checkIn(req, res) {
-  // TODO (Step 6 — Check-in): missionService.checkIn(id, req.user, req.validated.body) → sendSuccess(..., { message: "Checked in. Thank you for showing up!" })
+  const mission = await missionService.checkIn(req.validated.params.id, req.user, req.validated.body);
+  sendSuccess(res, mission, { message: "Checked in. Thank you for showing up!" });
 }
 
 // GET /api/missions/mine?scope=upcoming|past

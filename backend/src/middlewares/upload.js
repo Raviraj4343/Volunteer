@@ -12,17 +12,14 @@ const MAX_SIZE_MB = 5;
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 function fileFilter(req, file, cb) {
-  // TODO: if ALLOWED_TYPES includes file.mimetype → cb(null, true)
-  //       else cb(ApiError.badRequest("Only JPG, PNG or WebP images are allowed."))
+  if (ALLOWED_TYPES.includes(file.mimetype)) cb(null, true);
+  else cb(ApiError.badRequest("Only JPG, PNG or WebP images are allowed."));
 }
 
-// TODO: configure multer:
-//   storage: multer.memoryStorage()   — no temp files on disk
-//   limits:  { fileSize: MAX_SIZE_MB * 1024 * 1024 }
-//   fileFilter
-// HINT: Search "multer memoryStorage", "multer limits fileSize".
-//       A too-big file throws a MulterError with code "LIMIT_FILE_SIZE" —
-//       handle it in errorHandler.js (return 413).
+// memoryStorage: no temp files on disk; the file lands in req.file.buffer.
+// A too-big file throws a MulterError "LIMIT_FILE_SIZE" → 413 in errorHandler.js.
 export const uploadImage = multer({
-  // TODO
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_SIZE_MB * 1024 * 1024, files: 1 },
+  fileFilter,
 }).single("image"); // the form field name the frontend must use

@@ -9,7 +9,7 @@ import { sendCreated } from "../utils/apiResponse.js";
 
 // POST /api/reports
 export async function createReport(req, res) {
-  // TODO: reportService.createReport(req.user._id, req.validated.body)
-  //       → sendCreated(res, { ok: true }, "Thanks for letting us know")
-  // HINT: The frontend only checks success; it shows its own toast text.
+  await reportService.createReport(req.user._id, req.validated.body);
+  // The frontend only checks success; it shows its own toast text.
+  sendCreated(res, { ok: true }, "Thanks for letting us know");
 }

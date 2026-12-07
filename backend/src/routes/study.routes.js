@@ -14,9 +14,8 @@ const router = Router();
 
 router.use(requireUser);
 
-// TODO:
-//   GET  /profile   → study.getMyProfile
-//   PUT  /profile   → validate({ body: upsertStudyProfileBody }), study.upsertMyProfile
-//   GET  /matches   → validate({ query: studyMatchesQuery }), study.getMatches
+router.get("/profile", study.getMyProfile);
+router.put("/profile", validate({ body: upsertStudyProfileBody }), study.upsertMyProfile);
+router.get("/matches", validate({ query: studyMatchesQuery }), study.getMatches);
 
 export default router;

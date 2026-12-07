@@ -2,7 +2,7 @@
  * services/mission.service.js — the heart of the backend: nearby search,
  * filters, pagination, CRUD, join/leave, check-in.
  *
- * Connects to: models/Mission.js, models/User.js, models/Message.js (system messages),
+ * Connects to: models/Mission.js, models/User.js, services/chat.service.js (system messages),
  * services/notification.service.js, services/user.service.js (hidden users, badges),
  * utils/geo.js, utils/dates.js, utils/pagination.js, utils/serialize.js, utils/ApiError.js.
  * Used by: controllers/mission.controller.js.
@@ -13,14 +13,22 @@
 import mongoose from "mongoose";
 import { Mission } from "../models/Mission.js";
 import { User } from "../models/User.js";
-import { Message } from "../models/Message.js";
 import { ApiError } from "../utils/ApiError.js";
-import { toPoint, fromPoint, kmToMeters, metersToKm, distanceKmBetween } from "../utils/geo.js";
+import {
+  toPoint,
+  fromPoint,
+  kmToMeters,
+  metersToKm,
+  distanceKmBetween,
+  distanceMetersBetween,
+} from "../utils/geo.js";
 import { dateRangeFor } from "../utils/dates.js";
 import { buildMeta } from "../utils/pagination.js";
 import { toMissionDTO, idOf } from "../utils/serialize.js";
 import { getHiddenUserIds, evaluateBadges } from "./user.service.js";
 import { notify, notifyMany } from "./notification.service.js";
+import { createSystemMessage } from "./chat.service.js";
+import { isOwnUpload, deleteImage } from "./upload.service.js";
 import { CHECK_IN_WINDOW_MINUTES } from "../config/constants.js";
 
 // Only the public fields toPublicUser() needs. Never load email/clerkId for other people.
@@ -153,8 +161,16 @@ export async function getMissionById(id, viewer, origin) {
   return toMissionDTO(mission, { viewerId: viewer._id, distanceKm, includeMembers: true });
 }
 
+/** A cover image must be one this user uploaded (so nobody can point at, or later delete, someone else's). */
+function assertOwnCover(coverImage, userId) {
+  if (coverImage && !isOwnUpload(coverImage, userId)) {
+    throw ApiError.badRequest("Please upload the cover image again.");
+  }
+}
+
 export async function createMission(data, host) {
   const { location, ...fields } = data;
+  assertOwnCover(fields.coverImage, host._id);
 
   // The host is the first member. host/members come from the server, never from the body.
   const mission = await Mission.create({
@@ -173,8 +189,9 @@ export async function createMission(data, host) {
   // still exists. Later, look up "mongoose transactions session" (Atlas supports them).
   await Promise.all([
     User.updateOne({ _id: host._id }, { $inc: { "stats.missionsHosted": 1 } }),
-    Message.create({ mission: mission._id, type: "system", text: `Mission created by ${host.name}` }),
+    createSystemMessage(mission._id, `Mission created by ${host.name}`),
   ]);
+  await evaluateBadges(host._id); // first mission hosted → "Organiser"
 
   return loadMissionDTO(mission._id, host._id);
 }
@@ -205,6 +222,8 @@ export async function updateMission(id, updates, user) {
   }
 
   const { location, ...fields } = updates;
+  const oldCover = mission.coverImage?.publicId;
+  if (fields.coverImage) assertOwnCover(fields.coverImage, mission.host);
   mission.set(fields);
   if (location) {
     mission.set("location", {
@@ -215,6 +234,7 @@ export async function updateMission(id, updates, user) {
     });
   }
   await mission.save(); // save() runs the schema validators
+  if (fields.coverImage && oldCover && oldCover !== fields.coverImage.publicId) await deleteImage(oldCover);
 
   const others = otherMembers(mission, user._id);
   if (others.length) {
@@ -238,11 +258,10 @@ export async function cancelMission(id, user, reason) {
   mission.cancelledReason = reason || null;
   await mission.save();
 
-  await Message.create({
-    mission: mission._id,
-    type: "system",
-    text: `${user.name} cancelled this mission${reason ? `: ${reason}` : "."}`,
-  });
+  await createSystemMessage(
+    mission._id,
+    `${user.name} cancelled this mission${reason ? `: ${reason}` : "."}`
+  );
 
   const others = otherMembers(mission, user._id);
   if (others.length) {
@@ -300,7 +319,7 @@ export async function joinMission(id, user) {
     link: `/missions/${id}`,
     actor: user._id,
   });
-  // TODO (Step 5): system message "<name> joined" in the chat.
+  await createSystemMessage(id, `${user.name} joined the mission`);
 
   return loadMissionDTO(id, user._id);
 }
@@ -338,23 +357,57 @@ export async function leaveMission(id, user) {
       link: `/missions/${id}`,
       actor: user._id,
     });
-    // TODO (Step 5): system message "<name> left" in the chat.
+    await createSystemMessage(id, `${user.name} left the mission`);
     // TODO (your design decision): leaving < 24h before the start could lower reliability.
   }
 
   return loadMissionDTO(id, user._id);
 }
 
+// How close (in meters) a member must be to the mission to check in.
+const CHECK_IN_RADIUS_M = 300;
+const MINUTE = 60 * 1000;
+
 export async function checkIn(id, user, { lat, lng }) {
-  // TODO (Step 6 — Check-in):
-  //   1. must be a member → ApiError.forbidden()
-  //   2. now must be within CHECK_IN_WINDOW_MINUTES of startsAt → else ApiError.conflict("Check-in isn't open yet")
-  //   3. user must be within ~300 m of the mission:
-  //        Mission.exists({ _id: id, "location.point": { $near: { $geometry: toPoint({lat,lng}), $maxDistance: 300 } } })
-  //   4. not already checked in → $push { user, at: new Date() } to checkIns
-  //   5. $inc user.stats.hoursContributed by mission.durationHours, missionsCompleted by 1
-  //   6. await evaluateBadges(user._id)
-  // HINT: Never trust the client's word that they "were there" — always verify location server-side.
+  const mission = await Mission.findOne({ _id: id, isHidden: false }).lean();
+  if (!mission) throw ApiError.notFound(NOT_FOUND);
+  if (!mission.members.some((m) => sameId(m, user._id))) {
+    throw ApiError.forbidden("Only members can check in.");
+  }
+  if (mission.status === "cancelled") throw ApiError.conflict("This mission was cancelled.");
+
+  // Check-in opens a little before the start and closes a while after it.
+  const now = Date.now();
+  const start = new Date(mission.startsAt).getTime();
+  if (now < start - CHECK_IN_WINDOW_MINUTES.BEFORE * MINUTE) {
+    throw ApiError.conflict(`Check-in opens ${CHECK_IN_WINDOW_MINUTES.BEFORE} minutes before the start.`);
+  }
+  if (now > start + CHECK_IN_WINDOW_MINUTES.AFTER * MINUTE) {
+    throw ApiError.conflict("Check-in for this mission has closed.");
+  }
+
+  // Never trust the client's word that they "were there": check the distance here.
+  const meters = distanceMetersBetween({ lat, lng }, fromPoint(mission.location.point));
+  if (meters > CHECK_IN_RADIUS_M) {
+    throw ApiError.conflict(
+      `You need to be at the mission location to check in (you're about ${Math.round(meters)} m away).`
+    );
+  }
+
+  // Atomic: the filter only matches if they haven't checked in yet, so a double tap can't count twice.
+  const { modifiedCount } = await Mission.updateOne(
+    { _id: id, "checkIns.user": { $ne: user._id } },
+    { $push: { checkIns: { user: user._id, at: new Date() } } }
+  );
+  if (!modifiedCount) throw ApiError.conflict("You've already checked in.");
+
+  await User.updateOne(
+    { _id: user._id },
+    { $inc: { "stats.hoursContributed": mission.durationHours, "stats.missionsCompleted": 1 } }
+  );
+  await evaluateBadges(user._id);
+
+  return loadMissionDTO(id, user._id);
 }
 
 /** Missions the user joined or hosts (Chats list + Profile history). */
@@ -379,9 +432,33 @@ export async function listMyMissions(user, { scope = "upcoming", page, limit, sk
   return { items, total, meta: buildMeta({ page, limit, total }) };
 }
 
-/** Marks missions as "completed" once they end. Call from a timer in server.js or a cron job. */
-export async function completeFinishedMissions() {
-  // TODO (Step 6 — Badges + auto-complete): Mission.updateMany({ status: "upcoming", <ends before now> }, { $set: { status: "completed" } })
-  // HINT: "ends before now" needs startsAt + durationHours → $expr with $add. Or simply use
-  //       startsAt < now - 24h. Then notify members to rate each other. Search: "node-cron".
+/**
+ * Marks missions as "completed" once they end, and asks members to rate each other.
+ * Runs on a timer started in server.js. Returns how many missions it completed.
+ */
+export async function completeFinishedMissions(now = new Date()) {
+  // "Ended" = startsAt + durationHours is in the past. That needs two fields, so use $expr.
+  const ended = {
+    status: "upcoming",
+    $expr: { $lt: [{ $add: ["$startsAt", { $multiply: ["$durationHours", 3600 * 1000] }] }, now] },
+  };
+  const missions = await Mission.find(ended).select("_id title members").limit(500).lean();
+  if (!missions.length) return 0;
+
+  // status: "upcoming" again in the filter, in case a host cancelled in the meantime.
+  await Mission.updateMany(
+    { _id: { $in: missions.map((m) => m._id) }, status: "upcoming" },
+    { $set: { status: "completed" } }
+  );
+
+  for (const mission of missions) {
+    if (mission.members.length < 2) continue; // nobody to rate
+    await notifyMany(mission.members, {
+      type: "mission_reminder",
+      title: "How did it go? Rate your crew",
+      body: mission.title,
+      link: `/missions/${mission._id}`,
+    });
+  }
+  return missions.length;
 }

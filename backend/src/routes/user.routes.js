@@ -9,22 +9,22 @@ import { Router } from "express";
 import { requireUser } from "../middlewares/auth.js";
 import { validate } from "../middlewares/validate.js";
 import { userIdParams, updateMeBody } from "../validators/user.validator.js";
+import { paginationQuery } from "../validators/common.validator.js";
 import * as users from "../controllers/user.controller.js";
 
 const router = Router();
 
 router.use(requireUser);
 
+// "/me" routes BEFORE "/:id" routes, or "me" would be read as an id.
 router.get("/me", users.getMe);
+router.patch("/me", validate({ body: updateMeBody }), users.updateMe);
+router.get("/me/stats", users.getMyStats);
 
-// TODO (Step 6 — Profile, Report + block): add these as you write their controllers.
-//   PATCH  /me             → validate({ body: updateMeBody }), users.updateMe
-//   GET    /me/stats       → users.getMyStats
-//   GET    /:id            → validate({ params: userIdParams }), users.getUser
-//   GET    /:id/ratings    → validate({ params: userIdParams }), users.getUserRatings
-//   POST   /:id/block      → validate({ params: userIdParams }), users.blockUser
-//   DELETE /:id/block      → validate({ params: userIdParams }), users.unblockUser
-// HINT: "/me" routes BEFORE "/:id" routes. Don't register a route before its
-//       controller sends a response, or the request will hang.
+const params = { params: userIdParams };
+router.get("/:id", validate(params), users.getUser);
+router.get("/:id/ratings", validate({ ...params, query: paginationQuery }), users.getUserRatings);
+router.post("/:id/block", validate(params), users.blockUser);
+router.delete("/:id/block", validate(params), users.unblockUser);
 
 export default router;

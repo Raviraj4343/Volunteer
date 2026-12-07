@@ -9,18 +9,28 @@ import { Router } from "express";
 import { requireUser, requireAdmin } from "../middlewares/auth.js";
 import { validate } from "../middlewares/validate.js";
 import { idParams } from "../validators/common.validator.js";
-import { listReportsQuery, resolveReportBody, banUserBody } from "../validators/admin.validator.js";
+import {
+  listReportsQuery,
+  resolveReportBody,
+  banUserBody,
+  missionVisibilityBody,
+} from "../validators/admin.validator.js";
 import * as admin from "../controllers/admin.controller.js";
 
 const router = Router();
 
-// TODO: router.use(requireUser, requireAdmin)  — order matters: who are you → are you allowed
+// Order matters: who are you → are you allowed.
+router.use(requireUser, requireAdmin);
 
-// TODO:
-//   GET   /stats                     → admin.getDashboardStats
-//   GET   /reports                   → validate({ query: listReportsQuery }), admin.listReports
-//   PATCH /reports/:id               → validate({ params: idParams, body: resolveReportBody }), admin.resolveReport
-//   PATCH /users/:id/ban             → validate({ params: idParams, body: banUserBody }), admin.setUserBan
-//   PATCH /missions/:id/visibility   → validate({ params: idParams }), admin.setMissionVisibility
+const params = { params: idParams };
+router.get("/stats", admin.getDashboardStats);
+router.get("/reports", validate({ query: listReportsQuery }), admin.listReports);
+router.patch("/reports/:id", validate({ ...params, body: resolveReportBody }), admin.resolveReport);
+router.patch("/users/:id/ban", validate({ ...params, body: banUserBody }), admin.setUserBan);
+router.patch(
+  "/missions/:id/visibility",
+  validate({ ...params, body: missionVisibilityBody }),
+  admin.setMissionVisibility
+);
 
 export default router;

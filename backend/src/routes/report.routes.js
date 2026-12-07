@@ -16,7 +16,6 @@ const router = Router();
 
 router.use(requireUser);
 
-// TODO:
-//   POST /   → reportLimiter, validate({ body: createReportBody }), reports.createReport
+router.post("/", reportLimiter, validate({ body: createReportBody }), reports.createReport);
 
 export default router;

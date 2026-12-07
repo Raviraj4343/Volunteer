@@ -10,17 +10,19 @@ import { getPagination } from "../utils/pagination.js";
 
 // GET /api/study/profile
 export async function getMyProfile(req, res) {
-  // TODO: studyService.getMyStudyProfile(req.user._id) → sendSuccess (data may be null — that's fine)
+  // data may be null: that's fine, the frontend shows "set up your profile".
+  sendSuccess(res, await studyService.getMyStudyProfile(req.user._id));
 }
 
 // PUT /api/study/profile
 export async function upsertMyProfile(req, res) {
-  // TODO: studyService.upsertStudyProfile(req.user._id, req.validated.body) → sendSuccess(..., { message: "Study profile saved" })
-  // HINT: PUT = "replace/create the whole thing" — a good fit for an upsert.
+  const profile = await studyService.upsertStudyProfile(req.user._id, req.validated.body);
+  sendSuccess(res, profile, { message: "Study profile saved" });
 }
 
 // GET /api/study/matches
 export async function getMatches(req, res) {
-  // TODO: studyService.findMatches(req.user._id, { ...req.validated.query, ...getPagination(req.validated.query) })
-  //       → sendSuccess(res, result.items, { meta: result.meta })
+  const query = req.validated.query;
+  const result = await studyService.findMatches(req.user._id, { ...query, ...getPagination(query) });
+  sendSuccess(res, result.items, { meta: result.meta });
 }

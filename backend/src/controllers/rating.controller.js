@@ -9,6 +9,6 @@ import { sendCreated } from "../utils/apiResponse.js";
 
 // POST /api/missions/:id/ratings
 export async function submitRatings(req, res) {
-  // TODO: ratingService.submitRatings(missionId, req.user, req.validated.body.ratings)
-  //       → sendCreated(res, null, "Thanks for rating your crew!")
+  await ratingService.submitRatings(req.validated.params.id, req.user, req.validated.body.ratings);
+  sendCreated(res, null, "Thanks for rating your crew!");
 }

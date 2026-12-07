@@ -7,8 +7,12 @@
 import { v2 as cloudinary } from "cloudinary";
 import { env } from "./env.js";
 
-// TODO: call cloudinary.config({ cloud_name, api_key, api_secret, secure: true })
-//       using the three CLOUDINARY_* values from env.
-// HINT: This runs once when the file is first imported. Search: "cloudinary node v2 config".
+// Runs once, the first time this file is imported.
+cloudinary.config({
+  cloud_name: env.CLOUDINARY_CLOUD_NAME,
+  api_key: env.CLOUDINARY_API_KEY,
+  api_secret: env.CLOUDINARY_API_SECRET,
+  secure: true, // https URLs
+});
 
 export { cloudinary };

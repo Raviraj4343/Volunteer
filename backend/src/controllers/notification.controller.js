@@ -10,16 +10,21 @@ import { getPagination } from "../utils/pagination.js";
 
 // GET /api/notifications?page=1
 export async function listNotifications(req, res) {
-  // TODO: notificationService.listNotifications(req.user._id, getPagination(req.validated.query))
-  //       → sendSuccess(res, { items, unreadCount }, { meta })
+  const { items, unreadCount, meta } = await notificationService.listNotifications(
+    req.user._id,
+    getPagination(req.validated.query)
+  );
+  sendSuccess(res, { items, unreadCount }, { meta });
 }
 
 // PATCH /api/notifications/:id/read
 export async function markRead(req, res) {
-  // TODO: notificationService.markRead(req.user._id, id) → sendSuccess(res, null)
+  await notificationService.markRead(req.user._id, req.validated.params.id);
+  sendSuccess(res, null);
 }
 
 // PATCH /api/notifications/read-all
 export async function markAllRead(req, res) {
-  // TODO: notificationService.markAllRead(req.user._id) → sendSuccess(res, null, { message: "All caught up" })
+  await notificationService.markAllRead(req.user._id);
+  sendSuccess(res, null, { message: "All caught up" });
 }

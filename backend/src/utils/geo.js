@@ -50,7 +50,12 @@ export function parseOrigin(query) {
 /** Straight-line ("as the crow flies") distance between two { lat, lng } in km, rounded to 0.1. */
 export function distanceKmBetween(a, b) {
   if (!a || !b) return null;
-  const R = 6371; // Earth's radius in km
+  return Math.round(distanceMetersBetween(a, b) / 100) / 10;
+}
+
+/** Same as above, in exact meters (for "are you at the mission?" checks). */
+export function distanceMetersBetween(a, b) {
+  const R = 6371000; // Earth's radius in meters
   const toRad = (deg) => (deg * Math.PI) / 180;
   const dLat = toRad(b.lat - a.lat);
   const dLng = toRad(b.lng - a.lng);
@@ -58,6 +63,5 @@ export function distanceKmBetween(a, b) {
   const h =
     Math.sin(dLat / 2) ** 2 +
     Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
-  const km = 2 * R * Math.asin(Math.sqrt(h));
-  return Math.round(km * 10) / 10;
+  return 2 * R * Math.asin(Math.sqrt(h));
 }

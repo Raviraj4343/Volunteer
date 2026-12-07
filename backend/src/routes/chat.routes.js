@@ -13,14 +13,18 @@ import { idParams } from "../validators/common.validator.js";
 import { messageHistoryQuery } from "../validators/chat.validator.js";
 import * as chat from "../controllers/chat.controller.js";
 
+// Two small routers, so each route exists on exactly one path:
+//   mounted on /missions → GET    /api/missions/:id/messages
+//   mounted on /messages → DELETE /api/messages/:id
 const router = Router();
+router.get(
+  "/:id/messages",
+  requireUser,
+  validate({ params: idParams, query: messageHistoryQuery }),
+  chat.getMessages
+);
 
-router.use(requireUser);
-
-// TODO:
-//   GET    /:id/messages   → validate({ params: idParams, query: messageHistoryQuery }), chat.getMessages
-//   DELETE /:id            → (when mounted on /messages) validate({ params: idParams }), chat.deleteMessage
-// HINT: If one router is mounted on two paths, both routes exist on both paths.
-//       Cleaner: split into two small routers, or mount once and use full paths.
+export const messageRoutes = Router();
+messageRoutes.delete("/:id", requireUser, validate({ params: idParams }), chat.deleteMessage);
 
 export default router;

@@ -6,6 +6,7 @@
  * config/env.js (hide stack traces in production). Registered LAST in app.js.
  */
 import mongoose from "mongoose";
+import multer from "multer";
 import { ApiError } from "../utils/ApiError.js";
 import { sendError } from "../utils/apiResponse.js";
 import { isProduction } from "../config/env.js";
@@ -33,6 +34,10 @@ export function errorHandler(err, req, res, next) {
     }else if(err.code === 11000){
       status = 409;
       message = "Already exists.";
+    }else if(err instanceof multer.MulterError){
+      // Upload problems (middlewares/upload.js)
+      status = err.code === "LIMIT_FILE_SIZE" ? 413 : 400;
+      message = err.code === "LIMIT_FILE_SIZE" ? "That image is too big (max 5 MB)." : "Upload failed: " + err.message;
     }else if(err.type === "entity.too.large"){
       status = 413;
       message = "Request body too large.";

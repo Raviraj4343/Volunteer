@@ -10,7 +10,7 @@
  */
 import { Router } from "express";
 import missionRoutes from "./mission.routes.js";
-import chatRoutes from "./chat.routes.js";
+import chatRoutes, { messageRoutes } from "./chat.routes.js";
 import userRoutes from "./user.routes.js";
 import studyRoutes from "./study.routes.js";
 import notificationRoutes from "./notification.routes.js";
@@ -23,6 +23,7 @@ const router = Router();
 // Each router is empty until you fill it in (Steps 4–6), so mounting them now is harmless.
 router.use("/missions", missionRoutes);
 router.use("/missions", chatRoutes); // chat history lives at /missions/:id/messages
+router.use("/messages", messageRoutes); // DELETE /messages/:id
 router.use("/users", userRoutes);
 router.use("/study", studyRoutes);
 router.use("/notifications", notificationRoutes);

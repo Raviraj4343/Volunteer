@@ -14,9 +14,8 @@ const router = Router();
 
 router.use(requireUser);
 
-// TODO:
-//   GET   /             → validate({ query: paginationQuery }), notifications.listNotifications
-//   PATCH /read-all     → notifications.markAllRead          ← BEFORE "/:id/read"
-//   PATCH /:id/read     → validate({ params: idParams }), notifications.markRead
+router.get("/", validate({ query: paginationQuery }), notifications.listNotifications);
+router.patch("/read-all", notifications.markAllRead); // BEFORE "/:id/read"
+router.patch("/:id/read", validate({ params: idParams }), notifications.markRead);
 
 export default router;

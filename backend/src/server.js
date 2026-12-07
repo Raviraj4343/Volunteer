@@ -14,9 +14,12 @@ import http from "node:http";
 import { env } from "./config/env.js";
 import { connectDB, disconnectDB } from "./config/db.js";
 import { createApp } from "./app.js";
-// import { initSocket } from "./sockets/index.js";
+import { initSocket } from "./sockets/index.js";
+import { completeFinishedMissions } from "./services/mission.service.js";
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
+// How often to mark ended missions as "completed".
+const COMPLETE_MISSIONS_EVERY_MS = 10 * 60 * 1000;
 
 async function start() {
   try {
@@ -26,9 +29,9 @@ async function start() {
     // Socket.io must share this server, so don't use app.listen().
     const server = http.createServer(app);
 
-    // Step 5: uncomment these and the initSocket import above.
-    // const io = initSocket(server);
-    // app.set("io", io);
+    // Socket.io shares the HTTP server. Controllers reach it with req.app.get("io").
+    const io = initSocket(server);
+    app.set("io", io);
 
     // listen() reports failures (like a busy port) as events, so try/catch can't see them.
     server.on("error", (error) => crash("Server error", error));
@@ -36,7 +39,9 @@ async function start() {
       console.log(`Server running on http://localhost:${env.PORT}`);
     });
 
-    const onSignal = shutdown(server);
+    startMissionCompleter();
+
+    const onSignal = shutdown(server, io);
     process.on("SIGINT", onSignal); // Ctrl+C
     process.on("SIGTERM", onSignal); // sent by hosting platforms
   } catch (error) {
@@ -44,8 +49,24 @@ async function start() {
   }
 }
 
+/** Every few minutes: missions that have ended → "completed" (+ "rate your crew" notifications). */
+function startMissionCompleter() {
+  const run = async () => {
+    try {
+      const count = await completeFinishedMissions();
+      if (count) console.log(`Marked ${count} mission(s) as completed.`);
+    } catch (error) {
+      // A failed run shouldn't crash the server; the next run will try again.
+      console.error("Completing missions failed:", error.message);
+    }
+  };
+  run();
+  // unref(): this timer alone shouldn't keep the process alive during shutdown.
+  setInterval(run, COMPLETE_MISSIONS_EVERY_MS).unref();
+}
+
 // Graceful shutdown: let in-flight requests finish before closing the DB.
-function shutdown(server) {
+function shutdown(server, io) {
   let shuttingDown = false;
 
   return async () => {
@@ -60,6 +81,8 @@ function shutdown(server) {
     }, SHUTDOWN_TIMEOUT_MS).unref();
 
     try {
+      // Open WebSockets would keep server.close() waiting forever, so drop them first.
+      io?.disconnectSockets(true);
       // close() uses a callback, so wrap it in a Promise to await it.
       await new Promise((resolve, reject) => {
         server.close((error) => (error ? reject(error) : resolve()));

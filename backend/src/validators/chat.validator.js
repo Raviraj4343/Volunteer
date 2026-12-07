@@ -12,16 +12,17 @@ import { objectId } from "./common.validator.js";
 
 // GET /missions/:id/messages?before=<messageId>&limit=30
 export const messageHistoryQuery = z.object({
-  // TODO:
-  //   before: objectId, optional   ← cursor: "give me messages older than this one"
-  //   limit:  z.coerce.number().int().min(1).max(50).default(CHAT.HISTORY_PAGE_SIZE)
+  before: objectId.optional(), // cursor: "give me messages older than this one"
+  limit: z.coerce.number().int().min(1).max(50).default(CHAT.HISTORY_PAGE_SIZE),
 });
 
 // socket event "message:send" payload
 export const sendMessageSchema = z.object({
-  // TODO:
-  //   missionId: objectId
-  //   text:      string, trim, 1..CHAT.MAX_MESSAGE_LENGTH
-  //   clientId:  string, optional ← temporary id from the frontend so it can replace its
-  //                                 "sending…" bubble with the saved message
+  missionId: objectId,
+  text: z.string().trim().min(1, "Message is empty").max(CHAT.MAX_MESSAGE_LENGTH),
+  // Temporary id from the frontend, so it can swap its "sending…" bubble for the saved message.
+  clientId: z.string().max(64).optional(),
 });
+
+// socket events "chat:join" / "chat:leave" / "typing"
+export const missionRoomSchema = z.object({ missionId: objectId });

@@ -10,17 +10,15 @@ import { sendSuccess } from "../utils/apiResponse.js";
 
 // GET /api/missions/:id/messages?before=<messageId>&limit=30
 export async function getMessages(req, res) {
-  // TODO:
-  //   1. const { before, limit } = req.validated.query
-  //   2. const result = await chatService.getHistory(req.validated.params.id, req.user, { before, limit })
-  //   3. sendSuccess(res, result.items, { meta: { nextCursor: result.nextCursor, hasMore: result.hasMore } })
-  // HINT: The frontend calls this again with ?before=<oldest id> when the user scrolls up.
+  const { before, limit } = req.validated.query;
+  const result = await chatService.getHistory(req.validated.params.id, req.user, { before, limit });
+  // The frontend calls this again with ?before=<nextCursor> when the user scrolls up.
+  sendSuccess(res, result.items, { meta: { nextCursor: result.nextCursor, hasMore: result.hasMore } });
 }
 
-// DELETE /api/messages/:messageId
+// DELETE /api/messages/:id
 export async function deleteMessage(req, res) {
-  // TODO:
-  //   1. chatService.deleteMessage(messageId, req.user)
-  //   2. req.app.get("io").to(`mission:${missionId}`).emit("message:deleted", { id })
-  //   3. sendSuccess(res, null, { message: "Message deleted" })
+  const { id, missionId } = await chatService.deleteMessage(req.validated.params.id, req.user);
+  req.app.get("io")?.to(chatService.missionRoom(missionId)).emit("message:deleted", { id, missionId });
+  sendSuccess(res, null, { message: "Message deleted" });
 }

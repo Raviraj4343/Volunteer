@@ -10,10 +10,11 @@ import { REPORT_TARGETS, REPORT_REASONS } from "../config/constants.js";
 import { objectId } from "./common.validator.js";
 
 // POST /reports
-export const createReportBody = z.object({
-  // TODO:
-  //   targetType: z.enum(REPORT_TARGETS)
-  //   targetId:   objectId
-  //   reason:     z.enum(REPORT_REASONS)
-  //   details:    string, trim, max 500, optional
-});
+export const createReportBody = z
+  .object({
+    targetType: z.enum(REPORT_TARGETS),
+    targetId: objectId,
+    reason: z.enum(REPORT_REASONS),
+    details: z.string().trim().max(500).optional().default(""),
+  })
+  .strict();

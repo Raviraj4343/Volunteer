@@ -7,15 +7,35 @@
 import { cloudinary } from "../config/cloudinary.js";
 
 export function uploadImageBuffer(buffer, { folder = "volunteer/missions" } = {}) {
-  // TODO: return a Promise that resolves to { url: result.secure_url, publicId: result.public_id }
-  //   1. const stream = cloudinary.uploader.upload_stream({ folder, resource_type: "image",
-  //        transformation: [{ width: 1600, crop: "limit", quality: "auto", fetch_format: "auto" }] },
-  //        (error, result) => error ? reject(error) : resolve(...))
-  //   2. stream.end(buffer)
-  // HINT: upload_stream uses a callback, so wrap it in `new Promise((resolve, reject) => …)`.
-  //       Search: "cloudinary upload_stream buffer promise".
+  // upload_stream uses a callback, so wrap it in a Promise.
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        folder,
+        resource_type: "image",
+        // Shrink huge photos and let Cloudinary pick the best format/quality.
+        transformation: [{ width: 1600, crop: "limit", quality: "auto", fetch_format: "auto" }],
+      },
+      (error, result) => (error ? reject(error) : resolve({ url: result.secure_url, publicId: result.public_id }))
+    );
+    stream.end(buffer);
+  });
 }
 
 export async function deleteImage(publicId) {
-  // TODO: if publicId → await cloudinary.uploader.destroy(publicId)
+  if (!publicId) return;
+  try {
+    await cloudinary.uploader.destroy(publicId);
+  } catch (err) {
+    // An orphaned image costs a little storage; it shouldn't fail the request.
+    console.error("Cloudinary delete failed:", err.message);
+  }
+}
+
+/** Images a user uploads live in "volunteer/<userId>/…" (see upload.controller.js). */
+export function isOwnUpload(image, userId) {
+  return Boolean(
+    image?.publicId?.startsWith(`volunteer/${userId}/`) &&
+      image.url?.startsWith(`https://res.cloudinary.com/${cloudinary.config().cloud_name}/`)
+  );
 }

@@ -106,7 +106,10 @@ export const cancelMissionBody = z
   .optional();
 
 // POST /missions/:id/check-in
-export const checkInBody = z.object({
-  // TODO (Step 6 — Check-in): lat, lng — the member's current position. The service checks they are
-  //       within ~300 m of the mission. HINT: $geoNear or utils/geo distance.
-});
+// The member's current position. The service checks they're within ~300 m of the mission.
+export const checkInBody = z
+  .object({
+    lat: z.number().min(-90).max(90),
+    lng: z.number().min(-180).max(180),
+  })
+  .strict();

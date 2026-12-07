@@ -15,7 +15,10 @@ import { clerkClient } from "@clerk/express";
 import { User } from "../models/User.js";
 import { Mission } from "../models/Mission.js";
 import { ApiError } from "../utils/ApiError.js";
-import { toPublicUser } from "../utils/serialize.js";
+import mongoose from "mongoose";
+import { toPublicUser, idOf } from "../utils/serialize.js";
+import { toPoint, fromPoint } from "../utils/geo.js";
+import { notify } from "./notification.service.js";
 
 /** Maps a Clerk user object (from webhook or API) to our User fields. */
 export function mapClerkUser(clerkUser) {
@@ -103,25 +106,66 @@ export async function softDeleteByClerkId(clerkId) {
   );
 }
 
+/** The logged-in user's own profile shape. `user` is a document or a lean object. */
+function toOwnProfile(user) {
+  const { blockedUsers = [], homeLocation, ...rest } = user.toJSON ? user.toJSON() : user;
+  return {
+    ...rest,
+    id: idOf(user),
+    email: user.email, // toJSON() strips email for everyone; the owner may see it
+    homeLocation: fromPoint(homeLocation),
+    blockedUsers: blockedUsers.map(idOf),
+  };
+}
+
 /** Full profile for the logged-in user. Unlike other people, they may see their own email. */
 export async function getMe(userId) {
   const user = await User.findById(userId);
   if (!user || user.deletedAt) throw ApiError.notFound("User not found");
-
-  // toJSON() strips email for everyone (see models/User.js), so add it back for the owner.
-  return { ...user.toJSON(), email: user.email };
+  return toOwnProfile(user);
 }
 
 export async function getPublicProfile(userId, viewerId) {
-  // TODO:
-  //   1. find user (not deleted) → else ApiError.notFound("User not found")
-  //   2. if the viewer is blocked by this user (or blocked them) → 404 as well (don't reveal it)
-  //   3. return { ...toPublicUser(user), stats, badges, reliability }
+  const user = await User.findOne({ _id: userId, deletedAt: null }).lean();
+  if (!user) throw ApiError.notFound("User not found");
+
+  // Blocked (either way)? Pretend they don't exist rather than reveal the block.
+  if (idOf(userId) !== idOf(viewerId)) {
+    const hidden = await getHiddenUserIds(viewerId);
+    if (hidden.some((id) => idOf(id) === idOf(userId))) throw ApiError.notFound("User not found");
+  }
+
+  const { missionsJoined, missionsCompleted, missionsHosted, hoursContributed } = user.stats ?? {};
+  return {
+    ...toPublicUser(user),
+    joinedAt: user.createdAt,
+    ratingsCount: user.reliability?.count ?? 0,
+    // noShows stays private.
+    stats: { missionsJoined, missionsCompleted, missionsHosted, hoursContributed },
+    badges: user.badges ?? [],
+  };
 }
 
 export async function updateMe(userId, updates) {
-  // TODO: User.findByIdAndUpdate(userId, { $set: updates }, { new: true, runValidators: true })
-  // HINT: runValidators: true — update queries skip schema validation by default!
+  const $set = {};
+  const $unset = {};
+  for (const [key, value] of Object.entries(updates)) {
+    if (key === "homeLocation") {
+      if (value) $set.homeLocation = toPoint(value);
+      else $unset.homeLocation = "";
+    } else {
+      $set[key] = value;
+    }
+  }
+
+  // runValidators: update queries skip schema validation by default!
+  const user = await User.findOneAndUpdate(
+    { _id: userId, deletedAt: null },
+    { ...(Object.keys($set).length && { $set }), ...(Object.keys($unset).length && { $unset }) },
+    { returnDocument: "after", runValidators: true }
+  );
+  if (!user) throw ApiError.notFound("User not found");
+  return toOwnProfile(user);
 }
 
 /**
@@ -129,37 +173,75 @@ export async function updateMe(userId, updates) {
  * hours contributed, reliability, badges, plus a breakdown by category.
  */
 export async function getImpactStats(userId) {
-  // TODO:
-  //   1. Read the stored counters from user.stats (cheap)
-  //   2. Category breakdown with an aggregation:
-  //        Mission.aggregate([
-  //          { $match: { members: userId, status: "completed" } },
-  //          { $group: { _id: "$category", count: { $sum: 1 }, hours: { $sum: "$durationHours" } } }
-  //        ])
-  //   3. return { ...stats, reliability, badges, byCategory }
-  // HINT: In aggregate(), ids are NOT auto-cast — wrap with new mongoose.Types.ObjectId(userId).
-  //       Search: "mongodb aggregation $group".
+  const user = await User.findById(userId).select("stats reliability badges").lean();
+  if (!user) throw ApiError.notFound("User not found");
+
+  // Breakdown of missions the user actually showed up to (checked in).
+  // aggregate() does NOT cast ids like find() does, so convert explicitly.
+  const id = new mongoose.Types.ObjectId(String(userId));
+  const byCategory = await Mission.aggregate([
+    { $match: { "checkIns.user": id, status: { $ne: "cancelled" } } },
+    { $group: { _id: "$category", count: { $sum: 1 }, hours: { $sum: "$durationHours" } } },
+    { $project: { _id: 0, category: "$_id", count: 1, hours: 1 } },
+    { $sort: { count: -1 } },
+  ]);
+
+  return {
+    ...user.stats,
+    reliability: user.reliability?.average ?? 5,
+    ratingsCount: user.reliability?.count ?? 0,
+    badges: user.badges ?? [],
+    byCategory,
+  };
 }
 
-/** Award badges after stats change. Called from mission.service (check-in) and rating.service. */
+// Badge rules: `test` gets the user's stats. Add more whenever you like.
+export const BADGE_RULES = [
+  { key: "first_mission", label: "First mission", test: (s) => s.missionsCompleted >= 1 },
+  { key: "ten_missions", label: "Regular", test: (s) => s.missionsCompleted >= 10 },
+  { key: "host", label: "Organiser", test: (s) => s.missionsHosted >= 1 },
+  { key: "ten_hours", label: "10 hours", test: (s) => s.hoursContributed >= 10 },
+  { key: "fifty_hours", label: "50 hours", test: (s) => s.hoursContributed >= 50 },
+];
+
+/** Award badges after stats change. Called after check-in, mission creation and ratings. Returns new badges. */
 export async function evaluateBadges(userId) {
-  // TODO: define a small list of rules, e.g.
-  //   { key: "first_mission",  label: "First mission",  test: (s) => s.missionsCompleted >= 1 }
-  //   { key: "ten_missions",   label: "Regular",        test: (s) => s.missionsCompleted >= 10 }
-  //   { key: "host",           label: "Organiser",      test: (s) => s.missionsHosted >= 1 }
-  //   { key: "fifty_hours",    label: "50 hours",       test: (s) => s.hoursContributed >= 50 }
-  //   For each rule passed and not already earned → $push to badges + notify (badge_earned).
+  const user = await User.findById(userId).select("stats badges").lean();
+  if (!user) return [];
+
+  const owned = new Set((user.badges ?? []).map((b) => b.key));
+  const earned = [];
+
+  for (const rule of BADGE_RULES) {
+    if (owned.has(rule.key) || !rule.test(user.stats ?? {})) continue;
+    // The "badges.key: $ne" filter makes this safe if two requests award the same badge at once.
+    const { modifiedCount } = await User.updateOne(
+      { _id: userId, "badges.key": { $ne: rule.key } },
+      { $push: { badges: { key: rule.key, label: rule.label, earnedAt: new Date() } } }
+    );
+    if (!modifiedCount) continue;
+
+    earned.push(rule.key);
+    await notify(userId, {
+      type: "badge_earned",
+      title: `You earned a badge: ${rule.label}`,
+      body: "Nice work! It's now on your profile.",
+      link: "/profile",
+    });
+  }
+  return earned;
 }
 
 export async function blockUser(userId, targetId) {
-  // TODO:
-  //   1. can't block yourself → ApiError.badRequest
-  //   2. target must exist → ApiError.notFound
-  //   3. User.updateOne({ _id: userId }, { $addToSet: { blockedUsers: targetId } })
+  if (idOf(userId) === idOf(targetId)) throw ApiError.badRequest("You can't block yourself.");
+  const exists = await User.exists({ _id: targetId, deletedAt: null });
+  if (!exists) throw ApiError.notFound("User not found");
+  // $addToSet: blocking twice doesn't add a duplicate.
+  await User.updateOne({ _id: userId }, { $addToSet: { blockedUsers: targetId } });
 }
 
 export async function unblockUser(userId, targetId) {
-  // TODO: $pull targetId from blockedUsers
+  await User.updateOne({ _id: userId }, { $pull: { blockedUsers: targetId } });
 }
 
 /** Ids the viewer shouldn't see: people they blocked + people who blocked them. */

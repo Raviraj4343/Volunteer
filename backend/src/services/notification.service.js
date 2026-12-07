@@ -10,36 +10,75 @@
 import { Notification } from "../models/Notification.js";
 import { getIO } from "../sockets/index.js";
 import { buildMeta } from "../utils/pagination.js";
+import { toNotificationDTO } from "../utils/serialize.js";
+import { ApiError } from "../utils/ApiError.js";
 
-export async function notify(userId, { type, title, body, link, actor }) {
-  // TODO:
-  //   1. don't notify people about their own actions (userId === actor) → return
-  //   2. const n = await Notification.create({ user: userId, type, title, body, link, actor })
-  //   3. getIO()?.to(`user:${userId}`).emit("notification:new", n)
-  //   4. return n
-  // HINT: Notifications are "nice to have" — wrap in try/catch and log errors,
-  //       so a failed notification never breaks joining a mission.
+const userRoom = (userId) => `user:${userId}`;
+
+/**
+ * Notifications are "nice to have": a failure is logged, never thrown, so it can't
+ * break the action that triggered it (like joining a mission).
+ */
+export async function notify(userId, { type, title, body = "", link = "", actor = null }) {
+  return notifyMany([userId], { type, title, body, link, actor }).then((list) => list[0] ?? null);
 }
 
-export async function notifyMany(userIds, payload) {
-  // TODO: Notification.insertMany(...) then emit to each user's room.
-  // HINT: Search "socket.io emit to multiple rooms" — io.to([...rooms]).emit(...)
+export async function notifyMany(userIds, { type, title, body = "", link = "", actor = null }) {
+  try {
+    // Never notify people about their own actions, and only once per person.
+    const recipients = [...new Set(userIds.map(String))].filter((id) => !actor || id !== String(actor));
+    if (!recipients.length) return [];
+
+    const docs = await Notification.insertMany(
+      recipients.map((user) => ({
+        user,
+        type,
+        title: title.slice(0, 120),
+        body: body.slice(0, 300),
+        link,
+        actor,
+      }))
+    );
+
+    // Push live to every open tab of each recipient (their personal room).
+    const io = getIO();
+    if (io) {
+      const populated = await Notification.populate(docs, { path: "actor", select: "name avatarUrl" });
+      for (const n of populated) {
+        io.to(userRoom(n.user)).emit("notification:new", toNotificationDTO(n.toObject()));
+      }
+    }
+    return docs;
+  } catch (err) {
+    console.error(`Notification "${type}" failed:`, err.message);
+    return [];
+  }
 }
 
 export async function listNotifications(userId, { page, limit, skip }) {
-  // TODO:
-  //   1. Promise.all([ find({ user }).sort({ createdAt: -1 }).skip().limit().populate("actor", "name avatarUrl"),
-  //                    countDocuments({ user }),
-  //                    countDocuments({ user, readAt: null }) ])
-  //   2. return { items, unreadCount, meta: buildMeta(...) }
+  const [items, total, unreadCount] = await Promise.all([
+    Notification.find({ user: userId })
+      .sort({ createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .populate("actor", "name avatarUrl")
+      .lean(),
+    Notification.countDocuments({ user: userId }),
+    Notification.countDocuments({ user: userId, readAt: null }),
+  ]);
+  return { items: items.map(toNotificationDTO), unreadCount, meta: buildMeta({ page, limit, total }) };
 }
 
 export async function markRead(userId, notificationId) {
-  // TODO: updateOne({ _id: notificationId, user: userId }, { $set: { readAt: new Date() } })
-  // HINT: Always include `user: userId` in the filter — otherwise anyone could
-  //       mark anyone's notification by guessing ids ("IDOR" bug).
+  // `user: userId` in the filter stops anyone marking someone else's notification
+  // by guessing ids (an "IDOR" bug).
+  const result = await Notification.updateOne(
+    { _id: notificationId, user: userId },
+    { $set: { readAt: new Date() } }
+  );
+  if (!result.matchedCount) throw ApiError.notFound("Notification not found");
 }
 
 export async function markAllRead(userId) {
-  // TODO: updateMany({ user: userId, readAt: null }, { $set: { readAt: new Date() } })
+  await Notification.updateMany({ user: userId, readAt: null }, { $set: { readAt: new Date() } });
 }

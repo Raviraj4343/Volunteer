@@ -82,8 +82,38 @@ export function toMissionDTO(
     distanceKm,
     isMember: viewer ? memberIds.includes(viewer) : false,
     isHost: viewer ? hostId === viewer : false,
+    isCheckedIn: viewer ? (mission.checkIns ?? []).some((c) => idOf(c.user) === viewer) : false,
   };
 
   if (includeMembers) dto.members = populated.map(toPublicUser).filter(Boolean);
   return dto;
+}
+
+/** Chat message as the frontend sees it. `sender` must be populated (null for system messages). */
+export function toMessageDTO(message) {
+  const sender = message.sender && message.sender._id ? message.sender : null;
+  return {
+    id: idOf(message),
+    missionId: idOf(message.mission),
+    type: message.type,
+    text: message.text ?? "",
+    imageUrl: message.imageUrl ?? null,
+    sender: sender ? { id: idOf(sender), name: sender.name, avatarUrl: sender.avatarUrl ?? null } : null,
+    createdAt: message.createdAt,
+  };
+}
+
+/** Notification as the frontend sees it. `actor` may be populated, a bare id, or null. */
+export function toNotificationDTO(n) {
+  const actor = n.actor && n.actor.name !== undefined ? n.actor : null;
+  return {
+    id: idOf(n),
+    type: n.type,
+    title: n.title,
+    body: n.body ?? "",
+    link: n.link ?? "",
+    actor: actor ? { id: idOf(actor), name: actor.name, avatarUrl: actor.avatarUrl ?? null } : null,
+    read: Boolean(n.readAt),
+    createdAt: n.createdAt,
+  };
 }

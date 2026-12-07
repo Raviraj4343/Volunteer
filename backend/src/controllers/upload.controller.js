@@ -14,8 +14,8 @@ import { ApiError } from "../utils/ApiError.js";
 
 // POST /api/uploads/image   (multipart/form-data, field name "image")
 export async function uploadImage(req, res) {
-  // TODO:
-  //   1. if (!req.file) throw ApiError.badRequest("Please choose an image.")
-  //   2. const image = await uploadImageBuffer(req.file.buffer, { folder: `volunteer/${req.user._id}` })
-  //   3. sendCreated(res, image, "Image uploaded")
+  if (!req.file) throw ApiError.badRequest("Please choose an image.");
+  // Each user's images go in their own folder; mission covers are checked against it.
+  const image = await uploadImageBuffer(req.file.buffer, { folder: `volunteer/${req.user._id}` });
+  sendCreated(res, image, "Image uploaded");
 }
