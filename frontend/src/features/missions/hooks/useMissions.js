@@ -35,7 +35,16 @@ function useMembershipMutation(action, { successMessage }) {
   return useMutation({
     mutationFn: (id) => missionsApi[action](id),
     onSuccess: (mission) => {
-      queryClient.invalidateQueries({ queryKey: missionKeys.all });
+      // Show the new state straight away, from the server's answer. Waiting for the refetch
+      // left a gap where the button said "Join mission" again, so people clicked twice.
+      // (Merge: the response has no distance or hasRated, so keep those from the cached copy.)
+      queryClient.setQueryData(missionKeys.detail(mission.id), (old) => (old ? { ...old, ...mission } : mission));
+      // Refresh lists (Explore, My missions, chats) in the background. The detail page we
+      // just updated is skipped, so it doesn't flicker.
+      queryClient.invalidateQueries({
+        queryKey: missionKeys.all,
+        predicate: (q) => !(q.queryKey[1] === "detail" && q.queryKey[2] === mission.id),
+      });
       toast.success(successMessage(mission));
     },
     onError: (error) => toast.error(getErrorMessage(error)),

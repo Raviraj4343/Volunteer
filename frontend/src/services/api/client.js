@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { ApiError } from "./errors";
 
 // The only thing that changes when the real backend is ready:
@@ -18,6 +19,46 @@ export function setApiSession({ getToken, user }) {
 
 export function getSessionToken() {
   return session.getToken?.() ?? null;
+}
+
+// --- Cold starts --------------------------------------------------------------
+// Free hosting (e.g. Render's free plan) puts the API to sleep after ~15 idle minutes,
+// and the first request then takes up to a minute while it wakes. Two things soften that:
+//  1. warmUpApi() pings /health the moment the site opens, so the server is already
+//     waking while the visitor reads the landing page or signs in.
+//  2. If any request is still waiting after a few seconds, one toast explains why,
+//     instead of the app looking frozen (which makes people click again).
+let warmedUp = false;
+export function warmUpApi() {
+  if (isMockApi || warmedUp) return;
+  warmedUp = true;
+  // no-cors: we don't need to read the answer, only to make the server start.
+  fetch(`${BASE_URL}/health`, { mode: "no-cors", cache: "no-store" }).catch(() => {});
+}
+
+const SLOW_REQUEST_MS = 5000;
+let slowToastId = null;
+let pendingSlow = 0;
+
+function watchSlowRequest() {
+  let counted = false;
+  const timer = setTimeout(() => {
+    counted = true;
+    pendingSlow += 1;
+    slowToastId ??= toast.loading("Waking up the server…", {
+      description: "This can take up to a minute after a quiet spell. Hang tight, no need to click again.",
+    });
+  }, SLOW_REQUEST_MS);
+
+  return () => {
+    clearTimeout(timer);
+    if (!counted) return;
+    pendingSlow -= 1;
+    if (pendingSlow === 0 && slowToastId != null) {
+      toast.dismiss(slowToastId);
+      slowToastId = null;
+    }
+  };
 }
 
 function cleanQuery(query = {}) {
@@ -48,15 +89,21 @@ async function requestRaw(method, path, { query, body } = {}) {
   const token = await session.getToken?.();
   const qs = new URLSearchParams(params).toString();
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
-  const res = await fetch(`${BASE_URL}${path}${qs ? `?${qs}` : ""}`, {
-    method,
-    headers: {
-      // For FormData the browser sets multipart/form-data with the boundary itself.
-      ...(body && !isForm ? { "Content-Type": "application/json" } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
-  });
+  const doneWatching = watchSlowRequest();
+  let res;
+  try {
+    res = await fetch(`${BASE_URL}${path}${qs ? `?${qs}` : ""}`, {
+      method,
+      headers: {
+        // For FormData the browser sets multipart/form-data with the boundary itself.
+        ...(body && !isForm ? { "Content-Type": "application/json" } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
+    });
+  } finally {
+    doneWatching();
+  }
 
   if (res.status === 204) return { data: null, meta: undefined };
   const json = await res.json().catch(() => null);
