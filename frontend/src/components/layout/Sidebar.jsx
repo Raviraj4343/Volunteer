@@ -4,11 +4,13 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/common/Logo";
 import { cn } from "@/lib/utils";
+import { useUnreadCount } from "@/features/notifications/useNotifications";
 import { NAV_ITEMS } from "./navItems";
 
 export function Sidebar() {
   const { user } = useUser();
   const items = NAV_ITEMS.filter((item) => item.to !== "/create");
+  const unread = useUnreadCount();
 
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r bg-background px-4 py-6 lg:flex">
@@ -24,7 +26,7 @@ export function Sidebar() {
 
       <nav aria-label="Main" className="mt-6 flex-1">
         <ul className="space-y-1">
-          {items.map(({ to, label, icon: Icon }) => (
+          {items.map(({ to, label, icon: Icon, badge }) => (
             <li key={to}>
               <NavLink
                 to={to}
@@ -36,7 +38,12 @@ export function Sidebar() {
                 }
               >
                 <Icon className="size-5" />
-                {label}
+                <span className="flex-1">{label}</span>
+                {badge === "unread" && unread > 0 && (
+                  <span className="min-w-5 rounded-full bg-destructive px-1.5 py-0.5 text-center text-[11px] leading-none font-bold text-white">
+                    {unread > 99 ? "99+" : unread}
+                  </span>
+                )}
               </NavLink>
             </li>
           ))}

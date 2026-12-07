@@ -30,7 +30,7 @@ export function MissionCard({ mission }) {
       to={`/missions/${mission.id}`}
       className="group block rounded-3xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
     >
-      <MissionCover category={mission.category} className="aspect-[16/9] transition-transform duration-300 group-hover:scale-[1.01]">
+      <MissionCover category={mission.category} imageUrl={mission.coverImage?.url} className="aspect-[16/9] transition-transform duration-300 group-hover:scale-[1.01]">
         <div className="absolute top-3 left-3 flex gap-1.5">
           <CategoryBadge category={mission.category} className="bg-white/90 backdrop-blur" />
           {mission.urgent && (

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { UserButton, useUser } from "@clerk/react";
-import { Bell, List, Map as MapIcon, MapPin, SearchX } from "lucide-react";
+import { Bell, GraduationCap, List, Map as MapIcon, MapPin, SearchX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ErrorState } from "@/components/common/ErrorState";
@@ -11,6 +11,7 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { cn } from "@/lib/utils";
 import { useMissions } from "../hooks/useMissions";
 import { useMissionFilters } from "../hooks/useMissionFilters";
+import { useUnreadCount } from "@/features/notifications/useNotifications";
 import { MissionCard, MissionCardSkeleton } from "../components/MissionCard";
 import { CategoryChips, DateFilter, DistanceFilter, SearchBar } from "../components/MissionFilters";
 import { MissionsMap } from "../components/MissionsMap";
@@ -23,16 +24,26 @@ function greeting() {
 }
 
 function MobileHeader() {
+  const unread = useUnreadCount();
   return (
     <header className="flex items-center justify-between px-4 pt-4 lg:hidden">
       <Link to="/home" aria-label="Volunteer home">
         <LogoMark />
       </Link>
       <div className="flex items-center gap-1">
-        <Button asChild variant="ghost" size="icon" aria-label="Notifications">
+        <Button asChild variant="ghost" size="icon" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
           <Link to="/notifications" className="relative">
             <Bell className="size-5" />
-            <span className="absolute top-2 right-2.5 size-2 rounded-full bg-destructive ring-2 ring-background" />
+            {unread > 0 && (
+              <span className="absolute top-1.5 right-1.5 flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-4 font-bold text-white ring-2 ring-background">
+                {unread > 9 ? "9+" : unread}
+              </span>
+            )}
+          </Link>
+        </Button>
+        <Button asChild variant="ghost" size="icon" aria-label="Find study mates">
+          <Link to="/study">
+            <GraduationCap className="size-5" />
           </Link>
         </Button>
         <UserButton />

@@ -37,7 +37,7 @@ export function ReportDialog({ open, onOpenChange, targetType, targetId, targetN
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Report {targetType === "user" ? targetName : "this mission"}</DialogTitle>
+          <DialogTitle>Report {targetType === "user" ? targetName : targetType === "message" ? "this message" : "this mission"}</DialogTitle>
           <DialogDescription>Your report is anonymous. If someone is in immediate danger, call 112.</DialogDescription>
         </DialogHeader>
 

@@ -336,3 +336,29 @@ export function buildSeedMissions() {
     createdAt: at(-(i % 6) - 1, 12),
   }));
 }
+
+// Study-mate profiles for some seed users (same shape as GET /study/profile).
+const ALL_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+const days = (list, slots) => list.map((day) => ({ day, slots }));
+
+export const SEED_STUDY_PROFILES = [
+  { userId: "u_rohan", subjects: ["Data Structures & Algorithms", "System Design"], exam: "Campus placements", level: "Intermediate", availability: days(["mon", "wed", "fri"], ["evening"]), mode: "either", location: { lat: 12.9784, lng: 77.6408 }, bio: "Grinding LeetCode mediums. Happy to pair on DP." },
+  { userId: "u_aditya", subjects: ["Data Structures & Algorithms", "Web Development"], exam: "Campus placements", level: "Advanced", availability: days(["sat", "sun"], ["morning", "afternoon"]), mode: "in_person", location: { lat: 12.9698, lng: 77.6499 }, bio: "Can explain graphs on a whiteboard for hours." },
+  { userId: "u_priya", subjects: ["Pharmacology", "Pathology"], exam: "NEET PG", level: "Advanced", availability: days(["tue", "thu", "sat"], ["morning"]), mode: "either", location: { lat: 12.9352, lng: 77.6245 }, bio: "Spaced repetition + mock tests every Sunday." },
+  { userId: "u_kavya", subjects: ["Indian Polity", "Ethics"], exam: "UPSC CSE", level: "Intermediate", availability: days(ALL_DAYS, ["morning"]), mode: "online", location: null, bio: "Answer-writing practice partner wanted." },
+  { userId: "u_ishita", subjects: ["Quantitative Aptitude", "Accounts"], exam: "CAT", level: "Intermediate", availability: days(["mon", "tue", "wed", "thu"], ["night"]), mode: "online", location: null, bio: "CA final + CAT prep. Night owl." },
+  { userId: "u_neha", subjects: ["Physics", "Mathematics"], exam: "JEE Advanced", level: "Advanced", availability: days(["sat", "sun"], ["afternoon", "evening"]), mode: "online", location: null, bio: "IIT Delhi alum. Mentoring JEE aspirants." },
+  { userId: "u_karthik", subjects: ["Data Structures & Algorithms"], exam: "Campus placements", level: "Beginner", availability: days(["tue", "thu"], ["evening"]), mode: "in_person", location: { lat: 12.9716, lng: 77.6412 }, bio: "Just started with arrays and strings." },
+];
+
+// A few chat messages so seed missions don't open to an empty chat.
+export function buildSeedMessages() {
+  const ago = (min) => new Date(Date.now() - min * 60 * 1000).toISOString();
+  return [
+    { id: "msg_1", missionId: "m_ulsoor_cleanup", type: "text", text: "Hi all! Gloves and bags are sorted. Meet at the Boat Club gate 🌿", senderId: "u_ananya", createdAt: ago(600) },
+    { id: "msg_2", missionId: "m_ulsoor_cleanup", type: "text", text: "Can I bring my younger brother? He's 15.", senderId: "u_karthik", createdAt: ago(540) },
+    { id: "msg_3", missionId: "m_ulsoor_cleanup", type: "text", text: "Of course! Just make sure he wears closed shoes.", senderId: "u_ananya", createdAt: ago(530) },
+    { id: "msg_4", missionId: "m_dsa_group", type: "text", text: "Tomorrow: 2 graph problems + 1 DP. I'll share links in the morning.", senderId: "u_rohan", createdAt: ago(200) },
+    { id: "msg_5", missionId: "m_dsa_group", type: "text", text: "👍 bringing a whiteboard marker", senderId: "u_aditya", createdAt: ago(180) },
+  ];
+}

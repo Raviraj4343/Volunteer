@@ -4,14 +4,11 @@ import { Link } from "react-router";
 import L from "leaflet";
 import { MapContainer, Marker, Popup, TileLayer, CircleMarker, useMap } from "react-leaflet";
 import { CATEGORIES } from "@/config/categories";
+import { TILE_ATTRIBUTION, TILE_URL } from "@/config/map";
 import { formatMissionDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { MissionCover } from "./MissionCover";
 import { SpotsLabel } from "./MissionCard";
-
-const TILE_URL = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
-const ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
 const iconCache = {};
 function categoryIcon(categoryId) {
@@ -59,7 +56,7 @@ export function MissionsMap({ missions, center, interactive = true, showUser = t
         attributionControl
         className="size-full"
       >
-        <TileLayer url={TILE_URL} attribution={ATTRIBUTION} />
+        <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
         {interactive && <FitToMissions missions={missions} center={centerPoint} />}
 
         {showUser && center && (
@@ -75,7 +72,7 @@ export function MissionsMap({ missions, center, interactive = true, showUser = t
             {interactive && (
               <Popup closeButton={false}>
                 <Link to={`/missions/${mission.id}`} className="block !text-foreground no-underline">
-                  <MissionCover category={mission.category} className="h-24 rounded-b-none" />
+                  <MissionCover category={mission.category} imageUrl={mission.coverImage?.url} className="h-24 rounded-b-none" />
                   <div className="p-3">
                     <p className="text-xs font-semibold text-primary">{formatMissionDate(mission.startsAt)}</p>
                     <p className="mt-0.5 line-clamp-2 text-sm leading-snug font-bold">{mission.title}</p>

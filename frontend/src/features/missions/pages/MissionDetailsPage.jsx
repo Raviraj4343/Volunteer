@@ -12,11 +12,13 @@ import {
   MapPin,
   MessageCircle,
   Navigation,
+  Pencil,
   Share2,
   ShieldCheck,
   Siren,
   Star,
   Users,
+  XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -40,6 +42,8 @@ import { formatDistance } from "@/lib/geo";
 import { useJoinMission, useLeaveMission, useMission } from "../hooks/useMissions";
 import { MissionCover } from "../components/MissionCover";
 import { MissionsMap } from "../components/MissionsMap";
+import { CancelMissionDialog, CheckInButton, RateCrewDialog, hasRated, missionPhase } from "../components/MissionActions";
+import { useMe } from "@/features/profile/hooks/useProfile";
 
 function InfoRow({ icon: Icon, title, subtitle, children }) {
   return (
@@ -74,14 +78,38 @@ function CapacityBar({ mission }) {
   );
 }
 
-/** The one primary action for this screen: Join → Open chat. */
-function PrimaryAction({ mission, onJoin, isJoining, className }) {
-  if (mission.isMember) {
+/** The one primary action for this screen, depending on where the mission is in its life. */
+function PrimaryAction({ mission, phase, onJoin, isJoining, onRate, rated, className }) {
+  const chat = (
+    <Button asChild size="lg" className={className}>
+      <Link to={`/chats/${mission.id}`}>
+        <MessageCircle className="size-5" /> Open group chat
+      </Link>
+    </Button>
+  );
+
+  if (phase === "cancelled") {
     return (
-      <Button asChild size="lg" className={className}>
-        <Link to={`/chats/${mission.id}`}>
-          <MessageCircle className="size-5" /> Open group chat
-        </Link>
+      <Button size="lg" disabled className={className}>
+        Mission cancelled
+      </Button>
+    );
+  }
+  if (mission.isMember) {
+    if (phase === "check-in") return <CheckInButton mission={mission} className={className} />;
+    if (phase === "ended" && !rated) {
+      return (
+        <Button size="lg" onClick={onRate} className={className}>
+          <Star className="size-5" /> Rate your crew
+        </Button>
+      );
+    }
+    return chat;
+  }
+  if (phase === "ended") {
+    return (
+      <Button size="lg" disabled className={className}>
+        This mission has ended
       </Button>
     );
   }
@@ -97,6 +125,36 @@ function PrimaryAction({ mission, onJoin, isJoining, className }) {
       {isJoining ? "Joining…" : "Join mission"}
     </Button>
   );
+}
+
+function StatusBanner({ mission, phase }) {
+  if (phase === "cancelled") {
+    return (
+      <div className="mt-4 flex items-start gap-3 rounded-2xl bg-destructive/10 p-4 text-destructive" role="status">
+        <XCircle className="mt-0.5 size-5 shrink-0" />
+        <div>
+          <p className="font-semibold">This mission was cancelled</p>
+          {mission.cancelledReason && <p className="mt-0.5 text-sm text-foreground/80">“{mission.cancelledReason}”</p>}
+        </div>
+      </div>
+    );
+  }
+  if (phase === "check-in" && mission.isMember && !mission.isCheckedIn) {
+    return (
+      <div className="mt-4 flex items-start gap-3 rounded-2xl bg-primary-soft p-4 text-primary" role="status">
+        <CheckCircle2 className="mt-0.5 size-5 shrink-0" />
+        <p className="text-sm font-semibold">Check-in is open! Tap “Check in” when you're at the meeting point to log your hours.</p>
+      </div>
+    );
+  }
+  if (phase === "ended") {
+    return (
+      <div className="mt-4 rounded-2xl bg-muted p-4 text-sm font-semibold text-muted-foreground" role="status">
+        This mission has ended{mission.isMember ? " — thanks for being part of it!" : "."}
+      </div>
+    );
+  }
+  return null;
 }
 
 function DetailsSkeleton() {
@@ -130,10 +188,14 @@ export function MissionDetailsPage() {
   const { data: mission, isPending, isError, error, refetch } = useMission(missionId);
   const join = useJoinMission();
   const leave = useLeaveMission();
+  const { data: me } = useMe();
 
   const [reportOpen, setReportOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [rateOpen, setRateOpen] = useState(false);
+  const [ratedNow, setRatedNow] = useState(false);
 
   const goBack = () => (window.history.length > 1 ? navigate(-1) : navigate("/home"));
 
@@ -167,7 +229,20 @@ export function MissionDetailsPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {mission.isMember && !mission.isHost && (
+              {mission.isHost && mission.status === "upcoming" && (
+                <>
+                  <DropdownMenuItem asChild>
+                    <Link to={`/missions/${mission.id}/edit`}>
+                      <Pencil /> Edit mission
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive" onSelect={() => setCancelOpen(true)}>
+                    <XCircle /> Cancel mission
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              )}
+              {mission.isMember && !mission.isHost && mission.status === "upcoming" && (
                 <>
                   <DropdownMenuItem onSelect={() => setLeaveOpen(true)}>
                     <LogOut /> Leave mission
@@ -175,9 +250,11 @@ export function MissionDetailsPage() {
                   <DropdownMenuSeparator />
                 </>
               )}
-              <DropdownMenuItem variant="destructive" onSelect={() => setReportOpen(true)}>
-                <Flag /> Report mission
-              </DropdownMenuItem>
+              {!mission.isHost && (
+                <DropdownMenuItem variant="destructive" onSelect={() => setReportOpen(true)}>
+                  <Flag /> Report mission
+                </DropdownMenuItem>
+              )}
               {!mission.isHost && (
                 <DropdownMenuItem variant="destructive" onSelect={() => setBlockOpen(true)}>
                   <Ban /> Block {mission.host.name.split(" ")[0]}
@@ -213,6 +290,16 @@ export function MissionDetailsPage() {
   }
 
   const { host, location } = mission;
+  const phase = missionPhase(mission);
+  const rated = ratedNow || hasRated(mission.id);
+  const actionProps = {
+    mission,
+    phase,
+    onJoin: () => join.mutate(mission.id),
+    isJoining: join.isPending,
+    onRate: () => setRateOpen(true),
+    rated,
+  };
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${location.lat},${location.lng}`;
 
   return (
@@ -220,7 +307,7 @@ export function MissionDetailsPage() {
       {topBar}
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10">
-        <MissionCover category={mission.category} className="aspect-[16/9] rounded-3xl sm:aspect-[21/8]">
+        <MissionCover category={mission.category} imageUrl={mission.coverImage?.url} className="aspect-[16/9] rounded-3xl sm:aspect-[21/8]">
           {mission.urgent && (
             <span className="absolute top-4 left-4 inline-flex items-center gap-1 rounded-full bg-destructive px-3 py-1.5 text-sm font-semibold text-white">
               <Siren className="size-4" /> Urgent help needed
@@ -233,7 +320,7 @@ export function MissionDetailsPage() {
             <header className="pt-6">
               <CategoryBadge category={mission.category} />
               <h1 className="mt-3 text-2xl leading-tight font-bold sm:text-3xl">{mission.title}</h1>
-              <div className="mt-4 flex items-center gap-3">
+              <Link to={mission.isHost ? "/profile" : `/users/${host.id}`} className="mt-4 flex w-fit items-center gap-3 rounded-2xl pr-3 hover:bg-muted">
                 <UserAvatar user={host} className="size-10" />
                 <div>
                   <p className="text-[15px] font-semibold">
@@ -245,7 +332,8 @@ export function MissionDetailsPage() {
                     {host.city && <span>· {host.city}</span>}
                   </p>
                 </div>
-              </div>
+              </Link>
+              <StatusBanner mission={mission} phase={phase} />
             </header>
 
             <Separator className="mt-6" />
@@ -320,7 +408,11 @@ export function MissionDetailsPage() {
             <Section title={`Who's going (${mission.membersCount})`}>
               <ul className="grid gap-3 sm:grid-cols-2">
                 {mission.members.map((member) => (
-                  <li key={member.id} className="flex items-center gap-3 rounded-2xl border p-3">
+                  <li key={member.id}>
+                    <Link
+                      to={member.id === me?.id ? "/profile" : `/users/${member.id}`}
+                      className="flex items-center gap-3 rounded-2xl border p-3 transition-colors hover:bg-muted"
+                    >
                     <UserAvatar user={member} className="size-11" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{member.name}</p>
@@ -329,6 +421,10 @@ export function MissionDetailsPage() {
                     {member.id === host.id && (
                       <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary">Host</span>
                     )}
+                    {member.id === me?.id && member.id !== host.id && (
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">You</span>
+                    )}
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -369,19 +465,36 @@ export function MissionDetailsPage() {
                 {mission.membersCount} of {mission.spotsTotal} joined
               </p>
               <CapacityBar mission={mission} />
-              <PrimaryAction
-                mission={mission}
-                onJoin={() => join.mutate(mission.id)}
-                isJoining={join.isPending}
-                className="mt-6 w-full"
-              />
-              {mission.isMember && !mission.isHost && (
+              <PrimaryAction {...actionProps} className="mt-6 w-full" />
+              {mission.isMember && (phase === "check-in" || (phase === "ended" && !rated)) && (
+                <Button asChild variant="outline" className="mt-2 w-full">
+                  <Link to={`/chats/${mission.id}`}>
+                    <MessageCircle /> Open group chat
+                  </Link>
+                </Button>
+              )}
+              {mission.isHost && phase === "upcoming" && (
+                <Button asChild variant="outline" className="mt-2 w-full">
+                  <Link to={`/missions/${mission.id}/edit`}>
+                    <Pencil /> Edit mission
+                  </Link>
+                </Button>
+              )}
+              {mission.isMember && !mission.isHost && phase === "upcoming" && (
                 <Button variant="ghost" className="mt-2 w-full text-muted-foreground" onClick={() => setLeaveOpen(true)}>
                   Leave mission
                 </Button>
               )}
               <p className="mt-4 text-center text-xs text-muted-foreground">
-                {mission.isMember ? "You'll get reminders before it starts." : "Free to join · you can leave anytime"}
+                {phase === "cancelled"
+                  ? "The host cancelled this mission."
+                  : phase === "ended"
+                    ? "Ratings stay anonymous and help everyone find reliable people."
+                    : phase === "check-in"
+                      ? "Check in within 300 m of the meeting point."
+                      : mission.isMember
+                        ? "You'll get reminders before it starts."
+                        : "Free to join · you can leave anytime"}
               </p>
             </div>
           </aside>
@@ -394,13 +507,25 @@ export function MissionDetailsPage() {
           <div className="min-w-0">
             <p className="truncate text-sm font-bold">{formatMissionDate(mission.startsAt)}</p>
             <p className="text-xs text-muted-foreground">
-              {mission.spotsLeft ? `${mission.spotsLeft} spots left` : "Full"} · Free
+              {phase === "cancelled" ? "Cancelled" : phase === "ended" ? "Ended" : `${mission.spotsLeft ? `${mission.spotsLeft} spots left` : "Full"} · Free`}
             </p>
           </div>
-          <PrimaryAction mission={mission} onJoin={() => join.mutate(mission.id)} isJoining={join.isPending} />
+          <PrimaryAction {...actionProps} />
         </div>
       </div>
 
+      {mission.isHost && <CancelMissionDialog open={cancelOpen} onOpenChange={setCancelOpen} mission={mission} />}
+      {mission.isMember && phase === "ended" && (
+        <RateCrewDialog
+          open={rateOpen}
+          onOpenChange={(open) => {
+            setRateOpen(open);
+            if (!open && hasRated(mission.id)) setRatedNow(true);
+          }}
+          mission={mission}
+          meId={me?.id}
+        />
+      )}
       <ReportDialog open={reportOpen} onOpenChange={setReportOpen} targetType="mission" targetId={mission.id} />
       <BlockUserDialog open={blockOpen} onOpenChange={setBlockOpen} user={host} onBlocked={() => navigate("/home")} />
 

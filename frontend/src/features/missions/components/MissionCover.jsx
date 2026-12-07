@@ -1,11 +1,15 @@
+import { useState } from "react";
 import { CATEGORIES } from "@/config/categories";
 import { cn } from "@/lib/utils";
 
 // Illustrated cover generated from the category — consistent, fast,
-// and never broken like hot-linked photos can be.
-export function MissionCover({ category, className, children }) {
+// and never broken like hot-linked photos can be. If the host uploaded a
+// photo (`imageUrl`), it's shown on top; if it fails to load, the illustration stays.
+export function MissionCover({ category, imageUrl, className, children }) {
   const cat = CATEGORIES[category] ?? CATEGORIES.volunteer;
   const Icon = cat.icon;
+  const [failedUrl, setFailedUrl] = useState(null);
+  const showImage = imageUrl && failedUrl !== imageUrl;
 
   return (
     <div
@@ -30,6 +34,15 @@ export function MissionCover({ category, className, children }) {
         strokeWidth={1.4}
         style={{ color: cat.color }}
       />
+      {showImage && (
+        <img
+          src={imageUrl}
+          alt=""
+          loading="lazy"
+          onError={() => setFailedUrl(imageUrl)}
+          className="absolute inset-0 size-full object-cover"
+        />
+      )}
       {children}
     </div>
   );

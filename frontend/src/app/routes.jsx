@@ -5,7 +5,12 @@ import { SignInPage, SignUpPage } from "@/features/auth/AuthPages";
 import { LandingPage } from "@/features/landing/LandingPage";
 import { HomePage } from "@/features/missions/pages/HomePage";
 import { MissionDetailsPage } from "@/features/missions/pages/MissionDetailsPage";
-import { ComingSoonPage } from "@/pages/ComingSoonPage";
+import { MissionFormPage } from "@/features/create/MissionFormPage";
+import { ChatsPage } from "@/features/chat/pages/ChatsPage";
+import { NotificationsPage } from "@/features/notifications/NotificationsPage";
+import { MyProfilePage } from "@/features/profile/pages/MyProfilePage";
+import { UserProfilePage } from "@/features/profile/pages/UserProfilePage";
+import { StudyPage } from "@/features/study/StudyPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 
 export function AppRoutes() {
@@ -21,11 +26,14 @@ export function AppRoutes() {
         <Route element={<AppLayout />}>
           <Route path="/home" element={<HomePage />} />
           <Route path="/missions/:missionId" element={<MissionDetailsPage />} />
-          <Route path="/create" element={<ComingSoonPage title="Create a mission" />} />
-          <Route path="/study" element={<ComingSoonPage title="Find study mates" />} />
-          <Route path="/chats/*" element={<ComingSoonPage title="Chats" />} />
-          <Route path="/notifications" element={<ComingSoonPage title="Notifications" />} />
-          <Route path="/profile/*" element={<ComingSoonPage title="Profile" />} />
+          <Route path="/missions/:missionId/edit" element={<MissionFormPage />} />
+          <Route path="/create" element={<MissionFormPage />} />
+          <Route path="/study" element={<StudyPage />} />
+          <Route path="/chats" element={<ChatsPage />} />
+          <Route path="/chats/:missionId" element={<ChatsPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/profile" element={<MyProfilePage />} />
+          <Route path="/users/:userId" element={<UserProfilePage />} />
         </Route>
       </Route>
 

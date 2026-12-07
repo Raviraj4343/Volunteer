@@ -11,7 +11,12 @@ export function ApiAuthBridge() {
   setApiSession({
     getToken,
     user: user
-      ? { id: user.id, name: user.fullName || user.username || "You", avatarUrl: user.imageUrl }
+      ? {
+          id: user.id,
+          name: user.fullName || user.username || "You",
+          avatarUrl: user.imageUrl,
+          email: user.primaryEmailAddress?.emailAddress ?? "",
+        }
       : null,
   });
 
