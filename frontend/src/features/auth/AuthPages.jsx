@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { Check } from "lucide-react";
 import { ClerkFailed, ClerkLoading, SignIn, SignUp } from "@clerk/react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/common/Logo";
@@ -12,10 +13,23 @@ function AuthShell({ title, subtitle, children }) {
           <Logo inverted />
         </Link>
         <div className="max-w-md">
-          <p className="text-4xl font-bold leading-tight">“We cleaned 2 tonnes of plastic from Ulsoor Lake with 40 strangers. Now they’re friends.”</p>
-          <p className="mt-6 font-medium text-primary-foreground/80 dark:text-muted-foreground">Ananya Iyer · Mission host, Bengaluru</p>
+          <h2 className="text-4xl leading-tight font-bold tracking-tight text-balance">Small acts, done together.</h2>
+          <ul className="mt-8 space-y-4">
+            {[
+              "Find study groups, cleanups and events near you",
+              "Join in one tap and plan in the group chat",
+              "Build a reliability score every time you show up",
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-3 text-[15px] font-medium">
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-white/15 dark:bg-primary/15 dark:text-primary">
+                  <Check className="size-3.5" strokeWidth={3} />
+                </span>
+                {item}
+              </li>
+            ))}
+          </ul>
         </div>
-        <p className="text-sm text-primary-foreground/70 dark:text-muted-foreground">12,400+ missions completed across 40 cities</p>
+        <p className="text-sm text-primary-foreground/70 dark:text-muted-foreground">Free to join · Your phone number stays private</p>
         <div aria-hidden className="absolute -right-24 -bottom-24 size-96 rounded-full bg-white/5" />
         <div aria-hidden className="absolute -right-8 top-24 size-40 rounded-full bg-white/5" />
       </aside>
